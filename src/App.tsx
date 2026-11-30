@@ -191,9 +191,7 @@ export default function App() {
     try {
       if (mode === 'daily') {
         const todayStr = new Date().toISOString().split('T')[0];
-        console.log('Loading daily level for', todayStr);
-        loaded = getDailyLevel(todayStr);
-        console.log('Daily level loaded:', loaded?.level.id);
+        loaded = getDailyLevel(todayStr, saveDataRef.current.dailyPuzzles);
       } else if (mode === 'custom' && customLevel) {
         loaded = loadCustomLevel({ 
           ...customLevel,
@@ -231,6 +229,7 @@ export default function App() {
       setCurrentLevelId(activeId);
 
       // Record attempt in statistics
+      const todayStr = new Date().toISOString().split('T')[0];
       setSaveData((prev) => {
         const lvlProg = prev.playerProgress.levels[activeId] || {
           unlocked: true,
@@ -242,6 +241,17 @@ export default function App() {
           attempts: 0,
           hintsUsed: 0,
         };
+
+        const updatedDailyPuzzles =
+          mode === 'daily'
+            ? {
+                ...prev.dailyPuzzles,
+                [todayStr]: {
+                  ...(prev.dailyPuzzles[todayStr] || { completed: false, score: 0 }),
+                  levelId: String(activeId),
+                },
+              }
+            : prev.dailyPuzzles;
 
         return {
           ...prev,
@@ -256,6 +266,7 @@ export default function App() {
               },
             },
           },
+          dailyPuzzles: updatedDailyPuzzles,
           statistics: {
             ...prev.statistics,
             levelsAttempted: prev.statistics.levelsAttempted + 1,
@@ -358,6 +369,8 @@ export default function App() {
             longestStreak = Math.max(longestStreak, dailyStreak);
           }
           updatedDaily[todayStr] = {
+            ...(updatedDaily[todayStr] || {}),
+            levelId: String(level.id),
             completed: true,
             score: scoreCalc.finalScore,
             completedAt: new Date().toISOString(),

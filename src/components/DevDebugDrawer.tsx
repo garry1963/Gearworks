@@ -2,7 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { LevelData, RuntimeGear } from '../types';
 import { registeredLevels } from '../data/levels';
 import { validateLevel, ValidationReport } from '../engine/levelValidator';
-import { X, CheckCircle2, AlertTriangle, Bug, Play, Terminal, Cpu, Unlock } from 'lucide-react';
+import {
+  auditDailyScheduleNonRepeat,
+  DailyScheduleAuditResult,
+  MIN_DAILY_NON_REPEAT_DAYS,
+  NON_REPEAT_WINDOW_DAYS,
+} from '../engine/levelLoader';
+import { X, CheckCircle2, AlertTriangle, Bug, Play, Terminal, Cpu, Unlock, Calendar } from 'lucide-react';
 import { sound } from '../engine/audio';
 
 interface DevDebugDrawerProps {
@@ -23,8 +29,10 @@ export const DevDebugDrawer: React.FC<DevDebugDrawerProps> = ({
   onClose,
 }) => {
   const [reports, setReports] = useState<ValidationReport[]>([]);
-  const [activeTab, setActiveTab] = useState<'validator' | 'gears'>('validator');
+  const [activeTab, setActiveTab] = useState<'validator' | 'daily' | 'gears'>('validator');
   const [selectedValidationWorld, setSelectedValidationWorld] = useState<number>(0); // 0 = all
+  const [dailyAudit7, setDailyAudit7] = useState<DailyScheduleAuditResult | null>(null);
+  const [dailyAudit30, setDailyAudit30] = useState<DailyScheduleAuditResult | null>(null);
 
   useEffect(() => {
     // Validate all 100 registered levels
@@ -36,6 +44,11 @@ export const DevDebugDrawer: React.FC<DevDebugDrawerProps> = ({
       }
     }
     setReports(results);
+
+    // Run 7-day and 30-day non-repeat checks across 60 upcoming days
+    const todayStr = new Date().toISOString().split('T')[0];
+    setDailyAudit7(auditDailyScheduleNonRepeat(todayStr, 60, MIN_DAILY_NON_REPEAT_DAYS));
+    setDailyAudit30(auditDailyScheduleNonRepeat(todayStr, 60, NON_REPEAT_WINDOW_DAYS));
   }, []);
 
   const filteredReports = selectedValidationWorld === 0
@@ -152,8 +165,20 @@ export const DevDebugDrawer: React.FC<DevDebugDrawerProps> = ({
         </button>
 
         <button
+          onClick={() => setActiveTab('daily')}
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition cursor-pointer ${
+            activeTab === 'daily'
+              ? 'border-sky-500 text-sky-400 bg-slate-800/40'
+              : 'border-transparent text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Calendar className="w-4 h-4" />
+          <span>Daily 7-Day Check ({dailyAudit7?.passed ? 'PASS' : 'FAIL'})</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('gears')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition ${
+          className={`flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition cursor-pointer ${
             activeTab === 'gears'
               ? 'border-sky-500 text-sky-400 bg-slate-800/40'
               : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -265,6 +290,53 @@ export const DevDebugDrawer: React.FC<DevDebugDrawerProps> = ({
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === 'daily' && dailyAudit7 && dailyAudit30 && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={`p-3.5 rounded-2xl border font-mono text-xs ${dailyAudit7.passed ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300' : 'bg-red-950/30 border-red-800 text-red-300'}`}>
+                <div className="font-bold flex items-center gap-1.5">
+                  {dailyAudit7.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
+                  <span>7-Day Non-Repeat Check: {dailyAudit7.passed ? 'PASS' : 'FAIL'}</span>
+                </div>
+                <div className="text-[11px] opacity-80 mt-1">
+                  {dailyAudit7.violations.length} repeats within 7 days across {dailyAudit7.checkedDays} consecutive days
+                </div>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border font-mono text-xs ${dailyAudit30.passed ? 'bg-emerald-950/30 border-emerald-800 text-emerald-300' : 'bg-red-950/30 border-red-800 text-red-300'}`}>
+                <div className="font-bold flex items-center gap-1.5">
+                  {dailyAudit30.passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
+                  <span>30-Day Non-Repeat Check: {dailyAudit30.passed ? 'PASS' : 'FAIL'}</span>
+                </div>
+                <div className="text-[11px] opacity-80 mt-1">
+                  {dailyAudit30.violations.length} repeats within 30 days across {dailyAudit30.checkedDays} consecutive days
+                </div>
+              </div>
+            </div>
+
+            <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-900/50 max-h-[380px] overflow-y-auto">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-slate-900 text-slate-400 border-b border-slate-800 sticky top-0">
+                  <tr>
+                    <th className="p-3">Date (UTC)</th>
+                    <th className="p-3">Puzzle</th>
+                    <th className="p-3">Mechanism</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/80">
+                  {dailyAudit7.schedule.slice(0, 30).map((entry) => (
+                    <tr key={entry.date} className="hover:bg-slate-800/40">
+                      <td className="p-3 text-slate-300">{entry.date}</td>
+                      <td className="p-3 font-bold text-amber-400">#{entry.levelId}</td>
+                      <td className="p-3 text-slate-200">{entry.levelName}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 

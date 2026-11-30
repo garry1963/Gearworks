@@ -2,6 +2,7 @@ import React from 'react';
 import { PlayerSaveData } from '../types';
 import { X, Calendar, Flame, Play, CheckCircle2, Award } from 'lucide-react';
 import { sound } from '../engine/audio';
+import { checkDailyPuzzleNonRepeat, MIN_DAILY_NON_REPEAT_DAYS } from '../engine/levelLoader';
 
 interface DailyModalProps {
   saveData: PlayerSaveData;
@@ -19,6 +20,11 @@ export const DailyModal: React.FC<DailyModalProps> = ({
   const isCompletedToday = dailyRecord?.completed || false;
   const currentStreak = saveData.statistics.currentDailyStreak;
   const longestStreak = saveData.statistics.longestDailyStreak;
+  const nonRepeatCheck = checkDailyPuzzleNonRepeat(
+    todayStr,
+    MIN_DAILY_NON_REPEAT_DAYS,
+    saveData.dailyPuzzles
+  );
 
   return (
     <div
@@ -43,14 +49,14 @@ export const DailyModal: React.FC<DailyModalProps> = ({
               sound.playGearSelect();
               onClose();
             }}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition"
+            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <p className="text-xs text-slate-300 leading-relaxed my-2 text-left bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
-          A unique mechanism is synchronized worldwide each day with zero repeats within any 30-day rolling period. Complete today's assembly to increment your consecutive daily streak and earn mechanic honors.
+          A unique mechanism #{nonRepeatCheck.levelId} is synchronized for today with guaranteed zero repeats across any 7-day or 30-day rolling period. Complete today's assembly to increment your consecutive daily streak.
         </p>
 
         {/* Streak Stats */}
