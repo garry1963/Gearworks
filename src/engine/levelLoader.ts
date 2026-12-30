@@ -1,6 +1,12 @@
-import { LevelData, RuntimeGear } from '../types';
+import { GeneratorDifficulty, LevelData, RuntimeGear } from '../types';
 import { registeredLevels } from '../data/levels';
 import { validateLevel, ValidationReport } from './levelValidator';
+import {
+  DIFFICULTY_PROFILES,
+  getDailyGeneratedPuzzle,
+  getRandomGeneratorDifficultyFromSeed,
+  hashStringToSeed,
+} from './puzzleGenerator';
 
 export interface LoadedLevelResult {
   level: LevelData;
@@ -79,7 +85,6 @@ export function loadLevel(levelId: number): LoadedLevelResult | null {
   const level = enforceExactCogInventory(rawLevel);
   const validation = validateLevel(level);
 
-  // Initialize runtime gears
   const runtimeGears: RuntimeGear[] = level.gears.map((g) => ({
     ...g,
     currentX: g.initialX ?? g.x,
@@ -140,12 +145,6 @@ export interface DailyScheduleAuditResult {
   }>;
 }
 
-// Persistent schedule cache to ensure O(1) retrieval and strict non-repeat guarantee across 7-day & 30-day windows
-let cachedSchedule: number[] = [];
-let cachedLastUsed = new Map<number, number>();
-let cachedLevelKeysHash = '';
-let currentPrngSeed = 0x6d2b79f5;
-
 /**
  * Parses a date string (YYYY-MM-DD or ISO format) into a deterministic UTC day index.
  */
@@ -168,70 +167,6 @@ export function utcDayToDateStr(dayIndex: number): string {
   return new Date(dayIndex * 86400000).toISOString().split('T')[0];
 }
 
-function getDailyLevelsPool(): number[] {
-  const allKeys = Object.keys(registeredLevels).map(Number).sort((a, b) => a - b);
-  if (allKeys.length === 0) {
-    throw new Error('No levels are registered in the game.');
-  }
-
-  // Filter for daily eligible levels if specified; fallback to all levels
-  const eligibleKeys = allKeys.filter(
-    (id) => registeredLevels[id]?.metadata?.dailyEligible !== false
-  );
-  return eligibleKeys.length > 0 ? eligibleKeys : allKeys;
-}
-
-function ensureScheduleUpTo(dayIndex: number, levelsPool: number[]): void {
-  const currentKeysHash = levelsPool.join(',');
-  if (cachedLevelKeysHash !== currentKeysHash) {
-    cachedSchedule = [];
-    cachedLastUsed = new Map();
-    cachedLevelKeysHash = currentKeysHash;
-    currentPrngSeed = 0x6d2b79f5;
-  }
-
-  const poolSize = levelsPool.length;
-  // Enforce at least 30-day window (or poolSize - 1 if smaller) and never less than 7 days when pool permits
-  const windowSize = Math.min(NON_REPEAT_WINDOW_DAYS, Math.max(1, poolSize - 1));
-  const sevenDayCap = Math.min(MIN_DAILY_NON_REPEAT_DAYS, Math.max(0, poolSize - 1));
-
-  while (cachedSchedule.length <= dayIndex) {
-    const currentDay = cachedSchedule.length;
-    currentPrngSeed = ((Math.imul(currentPrngSeed, 1664525) + 1013904223) | 0) >>> 0;
-
-    // Collect levels appearing in the immediate previous 7 days for strict non-repeat check
-    const recent7DaysSet = new Set<number>();
-    const lookbackStart = Math.max(0, currentDay - sevenDayCap);
-    for (let d = lookbackStart; d < currentDay; d++) {
-      recent7DaysSet.add(cachedSchedule[d]);
-    }
-
-    // Filter candidate levels that have not appeared in the full windowSize days AND not in the last 7 days
-    const candidates: number[] = [];
-    for (let i = 0; i < poolSize; i++) {
-      const lvl = levelsPool[i];
-      const lastDay = cachedLastUsed.has(lvl) ? cachedLastUsed.get(lvl)! : -999999;
-      if (currentDay - lastDay > windowSize && !recent7DaysSet.has(lvl)) {
-        candidates.push(lvl);
-      }
-    }
-
-    // Fallback strictly enforcing the 7-day non-repeat check first if full window yielded none
-    let available = candidates;
-    if (available.length === 0) {
-      available = levelsPool.filter((lvl) => !recent7DaysSet.has(lvl));
-    }
-    if (available.length === 0) {
-      available = levelsPool;
-    }
-
-    const pick = available[currentPrngSeed % available.length];
-
-    cachedSchedule.push(pick);
-    cachedLastUsed.set(pick, currentDay);
-  }
-}
-
 function getBlockedLevelsFromHistory(
   targetDayIndex: number,
   windowDays: number,
@@ -247,7 +182,6 @@ function getBlockedLevelsFromHistory(
 
     const histDay = parseDateToUtcDay(histDate);
     const diff = targetDayIndex - histDay;
-    // Block any puzzle used in the past `windowDays` days (excluding targetDate itself)
     if (diff >= 1 && diff <= windowDays) {
       const list = blocked.get(histLevelId) || [];
       list.push(histDate);
@@ -258,53 +192,65 @@ function getBlockedLevelsFromHistory(
   return blocked;
 }
 
-/**
- * Computes the deterministic level number for any given date string.
- * Guarantees that no puzzle is repeated within a 7-day (and 30-day) rolling window,
- * checking both the global schedule and optional player daily history.
- */
-export function getDailyLevelNumber(dateStr: string, dailyHistory?: DailyHistoryMap): number {
-  const levelsPool = getDailyLevelsPool();
-  const dayIndex = Math.max(0, parseDateToUtcDay(dateStr));
-  const lookbackDays = Math.min(MIN_DAILY_NON_REPEAT_DAYS, Math.max(0, levelsPool.length - 1));
-
-  ensureScheduleUpTo(dayIndex + lookbackDays, levelsPool);
-
-  let pick = cachedSchedule[dayIndex];
-
-  // Explicit 7-day non-repeat verification against both global schedule and player daily history
-  const recentScheduleIds = new Set<number>();
-  for (let d = Math.max(0, dayIndex - lookbackDays); d < dayIndex; d++) {
-    recentScheduleIds.add(cachedSchedule[d]);
+// Fast ID/difficulty resolver matching getDailyGeneratedPuzzle exactly (without running full board generation 30x)
+function computeDailySeedAndId(
+  dateStr: string,
+  blockedIds: Set<number>
+): { seed: number; puzzleId: number; difficulty: GeneratorDifficulty } {
+  let baseSeed = hashStringToSeed(`GEARWORKS_DAILY_${dateStr}`);
+  let puzzleId = 500000 + (baseSeed % 390000);
+  let attempt = 0;
+  while (blockedIds.has(puzzleId) && attempt < 100) {
+    attempt++;
+    baseSeed = hashStringToSeed(`GEARWORKS_DAILY_${dateStr}_${attempt}`);
+    puzzleId = 500000 + (baseSeed % 390000);
   }
-  for (let d = dayIndex + 1; d <= dayIndex + lookbackDays; d++) {
-    recentScheduleIds.add(cachedSchedule[d]);
-  }
+  const difficulty = getRandomGeneratorDifficultyFromSeed(baseSeed);
+  return { seed: baseSeed, puzzleId, difficulty };
+}
 
-  const historyBlocked = getBlockedLevelsFromHistory(dayIndex, MIN_DAILY_NON_REPEAT_DAYS, dailyHistory);
+function getBlockedIdsForDate(
+  dateStr: string,
+  windowDays: number = NON_REPEAT_WINDOW_DAYS,
+  dailyHistory?: DailyHistoryMap
+): Set<number> {
+  const targetDay = Math.max(0, parseDateToUtcDay(dateStr));
+  const blocked = new Set<number>();
 
-  if (recentScheduleIds.has(pick) || historyBlocked.has(pick)) {
-    // Deterministically pick an eligible level that violates neither the 7-day schedule nor player history
-    const safeCandidates = levelsPool.filter(
-      (id) => !recentScheduleIds.has(id) && !historyBlocked.has(id)
-    );
-
-    if (safeCandidates.length > 0) {
-      const offsetSeed = ((Math.imul(dayIndex + 1, 2654435761) | 0) >>> 0) % safeCandidates.length;
-      pick = safeCandidates[offsetSeed];
-    } else {
-      const scheduleOnlySafe = levelsPool.filter((id) => !recentScheduleIds.has(id));
-      if (scheduleOnlySafe.length > 0) {
-        pick = scheduleOnlySafe[dayIndex % scheduleOnlySafe.length];
-      }
-    }
+  // Block any IDs seen in player history over the rolling window
+  const historyMap = getBlockedLevelsFromHistory(targetDay, windowDays, dailyHistory);
+  for (const id of historyMap.keys()) {
+    blocked.add(id);
   }
 
-  return pick;
+  // Block generated daily IDs from the preceding `windowDays` UTC days in chronological order
+  const startDay = Math.max(0, targetDay - windowDays);
+  const recentIds: number[] = [];
+  for (let d = startDay; d < targetDay; d++) {
+    const prevDate = utcDayToDateStr(d);
+    const localBlocked = new Set<number>(blocked);
+    for (const rId of recentIds) localBlocked.add(rId);
+    const resolved = computeDailySeedAndId(prevDate, localBlocked);
+    recentIds.push(resolved.puzzleId);
+  }
+
+  for (const rId of recentIds) {
+    blocked.add(rId);
+  }
+  return blocked;
 }
 
 /**
- * Checks that the daily puzzle assigned to `dateStr` is not repeated
+ * Computes the deterministic generated daily puzzle ID for any given date string.
+ * Guarantees zero repeats across both 7-day and 30-day rolling windows.
+ */
+export function getDailyLevelNumber(dateStr: string, dailyHistory?: DailyHistoryMap): number {
+  const blockedIds = getBlockedIdsForDate(dateStr, NON_REPEAT_WINDOW_DAYS, dailyHistory);
+  return computeDailySeedAndId(dateStr, blockedIds).puzzleId;
+}
+
+/**
+ * Checks that the generated daily puzzle assigned to `dateStr` is not repeated
  * within the preceding `windowDays` days (default: 7 days).
  */
 export function checkDailyPuzzleNonRepeat(
@@ -312,11 +258,11 @@ export function checkDailyPuzzleNonRepeat(
   windowDays: number = MIN_DAILY_NON_REPEAT_DAYS,
   dailyHistory?: DailyHistoryMap
 ): DailyRepeatCheckResult {
-  const levelsPool = getDailyLevelsPool();
   const dayIndex = Math.max(0, parseDateToUtcDay(dateStr));
-  ensureScheduleUpTo(dayIndex, levelsPool);
+  const lookback = Math.max(windowDays, NON_REPEAT_WINDOW_DAYS);
+  const blockedIds = getBlockedIdsForDate(dateStr, lookback, dailyHistory);
+  const selectedLevelId = computeDailySeedAndId(dateStr, blockedIds).puzzleId;
 
-  const selectedLevelId = getDailyLevelNumber(dateStr, dailyHistory);
   const conflictingDates: string[] = [];
   const checkedDates: string[] = [];
 
@@ -326,7 +272,8 @@ export function checkDailyPuzzleNonRepeat(
     const prevDateStr = utcDayToDateStr(prevDay);
     checkedDates.push(prevDateStr);
 
-    const prevLevelId = cachedSchedule[prevDay];
+    const prevBlocked = getBlockedIdsForDate(prevDateStr, lookback, dailyHistory);
+    const prevLevelId = computeDailySeedAndId(prevDateStr, prevBlocked).puzzleId;
     if (prevLevelId === selectedLevelId) {
       conflictingDates.push(prevDateStr);
     }
@@ -372,29 +319,31 @@ export function auditDailyScheduleNonRepeat(
   for (let offset = 0; offset < totalDays; offset++) {
     const currentDay = startDay + offset;
     const currentDateStr = utcDayToDateStr(currentDay);
-    const levelId = getDailyLevelNumber(currentDateStr, dailyHistory);
-    const levelName = registeredLevels[levelId]?.name || `Level ${levelId}`;
+    const blockedIds = getBlockedIdsForDate(currentDateStr, NON_REPEAT_WINDOW_DAYS, dailyHistory);
+    const resolved = computeDailySeedAndId(currentDateStr, blockedIds);
+    const diffLabel = DIFFICULTY_PROFILES[resolved.difficulty].label.toUpperCase();
+    const levelName = `Daily (${currentDateStr}) · ${diffLabel}`;
 
     schedule.push({
       date: currentDateStr,
-      levelId,
+      levelId: resolved.puzzleId,
       levelName,
     });
 
-    const prev = lastSeenDay.get(levelId);
+    const prev = lastSeenDay.get(resolved.puzzleId);
     if (prev) {
       const daysApart = currentDay - prev.dayIndex;
       if (daysApart <= minNonRepeatDays) {
         violations.push({
           date: currentDateStr,
-          levelId,
+          levelId: resolved.puzzleId,
           repeatedFromDate: prev.dateStr,
           daysApart,
         });
       }
     }
 
-    lastSeenDay.set(levelId, { dayIndex: currentDay, dateStr: currentDateStr });
+    lastSeenDay.set(resolved.puzzleId, { dayIndex: currentDay, dateStr: currentDateStr });
   }
 
   return {
@@ -408,8 +357,8 @@ export function auditDailyScheduleNonRepeat(
 }
 
 /**
- * Generates or retrieves the daily puzzle for a specific date string (YYYY-MM-DD),
- * enforcing explicit 7-day (and 30-day rolling) non-repeat verification checks.
+ * Generates and validates today's random-difficulty procedural daily puzzle,
+ * guaranteeing zero repeats across 7-day and 30-day rolling windows.
  */
 export function getDailyLevel(dateStr: string, dailyHistory?: DailyHistoryMap): LoadedLevelResult {
   const check = checkDailyPuzzleNonRepeat(dateStr, MIN_DAILY_NON_REPEAT_DAYS, dailyHistory);
@@ -417,31 +366,13 @@ export function getDailyLevel(dateStr: string, dailyHistory?: DailyHistoryMap): 
     throw new Error(check.reason || `Daily puzzle repeat detected within ${MIN_DAILY_NON_REPEAT_DAYS} days.`);
   }
 
-  const levelNumber = check.levelId;
-  const loaded = loadLevel(levelNumber);
-  if (!loaded) {
-    throw new Error(`Failed to load daily level #${levelNumber}`);
-  }
-
-  // Clone with daily metadata
-  const dailyLevel: LevelData = {
-    ...loaded.level,
-    name: `Daily Mechanism (${dateStr})`,
-    metadata: {
-      ...loaded.level.metadata,
-      description: `Synchronize the daily kinetic machine for ${dateStr}. Complete for bonus streak points!`,
-    },
-  };
-
-  return {
-    level: dailyLevel,
-    validation: loaded.validation,
-    runtimeGears: loaded.runtimeGears.map((g) => ({ ...g })),
-  };
+  const blockedIds = getBlockedIdsForDate(dateStr, NON_REPEAT_WINDOW_DAYS, dailyHistory);
+  const bundle = getDailyGeneratedPuzzle(dateStr, blockedIds);
+  return loadCustomLevel(bundle.puzzle);
 }
 
 /**
- * Loads a custom player-created puzzle into runtime gears and validation,
+ * Loads a custom player-created or generated puzzle into runtime gears and validation,
  * ensuring the assembly inventory tray contains only the exact required cogs.
  */
 export function loadCustomLevel(customLevel: LevelData): LoadedLevelResult {
@@ -467,4 +398,3 @@ export function loadCustomLevel(customLevel: LevelData): LoadedLevelResult {
     runtimeGears,
   };
 }
-

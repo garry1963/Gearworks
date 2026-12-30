@@ -7,6 +7,7 @@ interface LevelFailedModalProps {
   levelName: string;
   moves: number;
   bestScore: number;
+  isWeekly?: boolean;
   onTryAgain: () => void;
   onLevelSelect: () => void;
   onMainMenu: () => void;
@@ -17,6 +18,7 @@ export const LevelFailedModal: React.FC<LevelFailedModalProps> = ({
   levelName,
   moves,
   bestScore,
+  isWeekly = false,
   onTryAgain,
   onLevelSelect,
   onMainMenu,
@@ -57,17 +59,23 @@ export const LevelFailedModal: React.FC<LevelFailedModalProps> = ({
 
         {/* Action Buttons */}
         <div className="flex flex-col gap-2.5">
-          <button
-            id="try-again-btn"
-            onClick={() => {
-              sound.playGearSelect();
-              onTryAgain();
-            }}
-            className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-base shadow-lg shadow-red-600/30 active:scale-98 transition cursor-pointer"
-          >
-            <RotateCcw className="w-5 h-5" />
-            <span>TRY AGAIN</span>
-          </button>
+          {isWeekly ? (
+            <div className="p-3.5 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-200">
+              Your single weekly attempt is exhausted. A new Weekly Vault unlocks next Monday UTC.
+            </div>
+          ) : (
+            <button
+              id="try-again-btn"
+              onClick={() => {
+                sound.playGearSelect();
+                onTryAgain();
+              }}
+              className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold text-base shadow-lg shadow-red-600/30 active:scale-98 transition cursor-pointer"
+            >
+              <RotateCcw className="w-5 h-5" />
+              <span>TRY AGAIN</span>
+            </button>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <button

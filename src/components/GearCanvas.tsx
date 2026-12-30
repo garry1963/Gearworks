@@ -2,6 +2,13 @@ import React, { useRef, useEffect, useCallback, memo } from 'react';
 import { RuntimeGear, ObstacleData, LevelHint, BoardConfig } from '../types';
 import { sound } from '../engine/audio';
 
+export interface BlueprintGhost {
+  gearId: string;
+  x: number;
+  y: number;
+  radius: number;
+}
+
 interface GearCanvasProps {
   board: BoardConfig;
   gears: RuntimeGear[];
@@ -14,6 +21,9 @@ interface GearCanvasProps {
   onReleaseGear: (gearId: string, x: number, y: number) => void;
   highContrast?: boolean;
   reducedAnimation?: boolean;
+  blueprintGhosts?: BlueprintGhost[];
+  timeFrozen?: boolean;
+  targetDirections?: Record<string, 'clockwise' | 'counter-clockwise' | 'any'>;
 }
 
 // ---------------------------------------------------------
@@ -147,12 +157,162 @@ function renderBackgroundToSprite(board: BoardConfig, obstacles: ObstacleData[])
   for (const obs of obstacles) {
     if (!obs.visible) continue;
     ctx.save();
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
-    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)'; ctx.lineWidth = 3;
-    for (let i = -obs.height; i < obs.width + obs.height; i += 16) {
-      ctx.beginPath(); ctx.moveTo(obs.x + i, obs.y); ctx.lineTo(obs.x + i + 12, obs.y + obs.height); ctx.stroke();
+
+    if (obs.type === 'pin') {
+      const cx = obs.x + obs.width / 2;
+      const cy = obs.y + obs.height / 2;
+      const r = Math.min(obs.width, obs.height) / 2;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx + 3, cy + 4, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Machined circular anchor rivet
+      const pinGrad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 2, cx, cy, r);
+      pinGrad.addColorStop(0, '#94a3b8');
+      pinGrad.addColorStop(0.6, '#475569');
+      pinGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = pinGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Inner hex bolt
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i;
+        const hx = cx + Math.cos(angle) * (r * 0.48);
+        const hy = cy + Math.sin(angle) * (r * 0.48);
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (obs.type === 'block') {
+      // Heavy riveted steel masonry block with X cross-brace
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillRect(obs.x + 4, obs.y + 5, obs.width, obs.height);
+
+      const bg = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.width, obs.y + obs.height);
+      bg.addColorStop(0, '#334155');
+      bg.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bg;
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(obs.x + 6, obs.y + 6);
+      ctx.lineTo(obs.x + obs.width - 6, obs.y + obs.height - 6);
+      ctx.moveTo(obs.x + obs.width - 6, obs.y + 6);
+      ctx.lineTo(obs.x + 6, obs.y + obs.height - 6);
+      ctx.stroke();
+
+      // Corner rivets
+      ctx.fillStyle = '#94a3b8';
+      const inset = 6;
+      [
+        [obs.x + inset, obs.y + inset],
+        [obs.x + obs.width - inset, obs.y + inset],
+        [obs.x + inset, obs.y + obs.height - inset],
+        [obs.x + obs.width - inset, obs.y + obs.height - inset],
+      ].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (obs.type === 'wall') {
+      // Dark industrial steel girder wall
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(obs.x + 3, obs.y + 4, obs.width, obs.height);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+      ctx.lineWidth = 1.5;
+      if (obs.width >= obs.height) {
+        ctx.beginPath();
+        ctx.moveTo(obs.x + 4, obs.y + obs.height / 2);
+        ctx.lineTo(obs.x + obs.width - 4, obs.y + obs.height / 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(obs.x + obs.width / 2, obs.y + 4);
+        ctx.lineTo(obs.x + obs.width / 2, obs.y + obs.height - 4);
+        ctx.stroke();
+      }
+    } else if (obs.type === 'gate') {
+      // Glowing cyan/amber energy barrier bulkhead with end emitters
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.16)';
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.setLineDash([]);
+
+      // Energy core line
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (obs.width >= obs.height) {
+        ctx.moveTo(obs.x + 10, obs.y + obs.height / 2);
+        ctx.lineTo(obs.x + obs.width - 10, obs.y + obs.height / 2);
+      } else {
+        ctx.moveTo(obs.x + obs.width / 2, obs.y + 10);
+        ctx.lineTo(obs.x + obs.width / 2, obs.y + obs.height - 10);
+      }
+      ctx.stroke();
+
+      // Emitter caps
+      ctx.fillStyle = '#0284c7';
+      if (obs.width >= obs.height) {
+        ctx.fillRect(obs.x, obs.y, 10, obs.height);
+        ctx.fillRect(obs.x + obs.width - 10, obs.y, 10, obs.height);
+      } else {
+        ctx.fillRect(obs.x, obs.y, obs.width, 10);
+        ctx.fillRect(obs.x, obs.y + obs.height - 10, obs.width, 10);
+      }
+    } else {
+      // Default 'barrier': clipped red/amber hazard-striped bulkhead
+      ctx.beginPath();
+      ctx.rect(obs.x, obs.y, obs.width, obs.height);
+      ctx.clip();
+
+      ctx.fillStyle = '#1e1b24';
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.lineWidth = 5;
+      for (let i = -obs.height; i < obs.width + obs.height; i += 16) {
+        ctx.beginPath();
+        ctx.moveTo(obs.x + i, obs.y);
+        ctx.lineTo(obs.x + i + 12, obs.y + obs.height);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
     }
+
     ctx.restore();
   }
   return offscreen;
@@ -235,6 +395,9 @@ export const GearCanvas: React.FC<GearCanvasProps> = ({
   onReleaseGear,
   highContrast = false,
   reducedAnimation = false,
+  blueprintGhosts = [],
+  timeFrozen = false,
+  targetDirections = {},
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -424,7 +587,9 @@ export const GearCanvas: React.FC<GearCanvasProps> = ({
   return (
     <div 
       ref={containerRef} 
-      className="relative w-full h-full overflow-hidden select-none touch-none bg-[#0c1017]"
+      className={`relative w-full h-full overflow-hidden select-none touch-none bg-[#0c1017] transition-shadow duration-300 ${
+        timeFrozen ? 'ring-2 ring-inset ring-cyan-400/70 shadow-[inset_0_0_32px_rgba(34,211,238,0.2)]' : ''
+      }`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -437,6 +602,21 @@ export const GearCanvas: React.FC<GearCanvasProps> = ({
         style={{ width: board.width, height: board.height }}
       >
         <div ref={bgContainerRef} className="absolute inset-0 pointer-events-none" />
+
+        {/* Ghost Blueprint Power-Up Overlay */}
+        {blueprintGhosts.map((ghost) => (
+          <div
+            key={`bp-${ghost.gearId}`}
+            className="absolute rounded-full border-[3px] border-dashed border-violet-400 bg-violet-500/15 shadow-[0_0_16px_rgba(167,139,250,0.4)] animate-pulse pointer-events-none flex items-center justify-center"
+            style={{
+              width: ghost.radius * 2,
+              height: ghost.radius * 2,
+              transform: `translate3d(${ghost.x}px, ${ghost.y}px, 0) translate3d(-50%, -50%, 0)`,
+            }}
+          >
+            <div className="w-3 h-3 rounded-full bg-violet-300/90" />
+          </div>
+        ))}
 
         {activeHint && activeHint.targetX !== undefined && activeHint.targetY !== undefined && (
           <div 
@@ -454,6 +634,7 @@ export const GearCanvas: React.FC<GearCanvasProps> = ({
         {gears.map((gear) => {
           const isSelected = selectedGearId === gear.id;
           const isHinted = activeHint?.gearId === gear.id;
+          const requiredDir = gear.target ? targetDirections[gear.id] : undefined;
           
           const toothHeight = Math.max(8, gear.radius * 0.18);
           const outerR = gear.radius + toothHeight * 0.5;
@@ -496,6 +677,22 @@ export const GearCanvas: React.FC<GearCanvasProps> = ({
                 <GearDOMSprite gear={gear} highContrast={highContrast} />
               </div>
               
+              {requiredDir && requiredDir !== 'any' && (
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 pointer-events-none z-20">
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border shadow-md whitespace-nowrap ${
+                      gear.isPowered &&
+                      ((requiredDir === 'clockwise' && gear.angularVelocity > 0) ||
+                        (requiredDir === 'counter-clockwise' && gear.angularVelocity < 0))
+                        ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/70'
+                        : 'bg-amber-950/90 text-amber-300 border-amber-500/70'
+                    }`}
+                  >
+                    {requiredDir === 'clockwise' ? '↻ CW' : '↺ CCW'}
+                  </span>
+                </div>
+              )}
+
               {gear.isJam && hasJam && (
                 <div className="absolute inset-0 flex items-center justify-center animate-pulse pointer-events-none">
                   <div className="text-red-500 rounded-full bg-red-950/80 p-2 shadow-[0_0_20px_rgba(239,68,68,0.8)] border border-red-500 flex items-center justify-center">

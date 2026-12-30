@@ -5,6 +5,7 @@ import { sound } from '../engine/audio';
 interface PauseModalProps {
   levelNumber: number;
   levelName: string;
+  isWeekly?: boolean;
   onResume: () => void;
   onRestart: () => void;
   onLevelSelect: () => void;
@@ -15,6 +16,7 @@ interface PauseModalProps {
 export const PauseModal: React.FC<PauseModalProps> = ({
   levelNumber,
   levelName,
+  isWeekly = false,
   onResume,
   onRestart,
   onLevelSelect,
@@ -58,17 +60,23 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <span>RESUME GAME</span>
           </button>
 
-          <button
-            id="pause-restart-btn"
-            onClick={() => {
-              sound.playGearSelect();
-              onRestart();
-            }}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs active:scale-98 transition"
-          >
-            <RotateCcw className="w-4 h-4 text-amber-400" />
-            <span>RESTART LEVEL</span>
-          </button>
+          {!isWeekly ? (
+            <button
+              id="pause-restart-btn"
+              onClick={() => {
+                sound.playGearSelect();
+                onRestart();
+              }}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs active:scale-98 transition"
+            >
+              <RotateCcw className="w-4 h-4 text-amber-400" />
+              <span>RESTART LEVEL</span>
+            </button>
+          ) : (
+            <div className="px-3 py-2 rounded-xl bg-rose-950/50 border border-rose-500/40 text-[11px] text-rose-200">
+              One-Attempt Weekly Vault: quitting forfeits your run for this week.
+            </div>
+          )}
 
           <button
             id="pause-level-select-btn"

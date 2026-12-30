@@ -44,7 +44,13 @@ export function checkObstacleCollision(
   obstacle: ObstacleData
 ): boolean {
   if (!obstacle.collision) return false;
-  // Rect bounds
+  if (obstacle.type === 'pin') {
+    const cx = obstacle.x + obstacle.width / 2;
+    const cy = obstacle.y + obstacle.height / 2;
+    const pinRadius = Math.min(obstacle.width, obstacle.height) / 2;
+    return getDistance(gear.x, gear.y, cx, cy) < gear.radius + pinRadius;
+  }
+  // Rect bounds for block, barrier, wall, gate
   const closestX = Math.max(obstacle.x, Math.min(gear.x, obstacle.x + obstacle.width));
   const closestY = Math.max(obstacle.y, Math.min(gear.y, obstacle.y + obstacle.height));
   const distance = getDistance(gear.x, gear.y, closestX, closestY);

@@ -1,7 +1,9 @@
-import { PlayerSaveData, LevelProgress, PlayerStatistics, GameSettings, CustomPuzzle } from '../types';
+import { PlayerSaveData, LevelProgress, PlayerStatistics, GameSettings, CustomPuzzle, PuzzleBankEntry } from '../types';
+import { EMPTY_POWER_UPS, evaluatePowerUpRewards } from './powerUps';
 
 const STORAGE_KEY = 'GEARWORKS_SAVE_DATA_v1';
 const CUSTOM_PUZZLES_KEY = 'GEARWORKS_CUSTOM_PUZZLES_v1';
+const PUZZLE_BANK_KEY = 'GEARWORKS_PUZZLE_BANK_v1';
 const CURRENT_VERSION = '1.0.0';
 
 export const DEFAULT_STARTER_PUZZLE: CustomPuzzle = {
@@ -173,6 +175,13 @@ export const defaultStatistics: PlayerStatistics = {
   invalidPlacements: 0,
   currentDailyStreak: 0,
   longestDailyStreak: 0,
+  dailyCompletedCount: 0,
+  generatedCompletedCount: 0,
+  hardCompletedCount: 0,
+  flawlessCompletedCount: 0,
+  fastCompletedCount: 0,
+  weeklyCompletedCount: 0,
+  powerUpsUsed: 0,
   challengeRecord: {
     highestLevel: 0,
     highestScore: 0,
@@ -205,6 +214,9 @@ export const defaultSaveData: PlayerSaveData = {
   settings: defaultSettings,
   achievements: {},
   dailyPuzzles: {},
+  weeklyPuzzles: {},
+  powerUps: { ...EMPTY_POWER_UPS },
+  powerUpGoals: {},
   challenge: {
     currentRun: {
       active: false,
@@ -257,6 +269,16 @@ export function loadSaveData(): PlayerSaveData {
       dailyPuzzles: {
         ...(parsed.dailyPuzzles || {}),
       },
+      weeklyPuzzles: {
+        ...(parsed.weeklyPuzzles || {}),
+      },
+      powerUps: {
+        ...EMPTY_POWER_UPS,
+        ...(parsed.powerUps || {}),
+      },
+      powerUpGoals: {
+        ...(parsed.powerUpGoals || {}),
+      },
       challenge: {
         ...defaultSaveData.challenge,
         ...(parsed.challenge || {}),
@@ -279,6 +301,14 @@ export function loadSaveData(): PlayerSaveData {
       } else {
         merged.playerProgress.levels[i].unlocked = true;
       }
+    }
+
+    // Backfill newly earned milestone goals for returning players with existing progress
+    const hasNoGoalStateYet = !parsed.powerUpGoals;
+    if (hasNoGoalStateYet) {
+      const evaluated = evaluatePowerUpRewards({ saveData: merged });
+      merged.powerUps = evaluated.powerUps;
+      merged.powerUpGoals = evaluated.powerUpGoals;
     }
 
     return merged;
@@ -355,5 +385,52 @@ export function deleteCustomPuzzle(id: number | string): void {
 export function getCustomPuzzle(id: number | string): CustomPuzzle | null {
   const current = loadCustomPuzzles();
   return current.find((p) => p.id === Number(id) || String(p.id) === String(id)) || null;
+}
+
+/**
+ * Generated Puzzle Bank Management (Offline persistent in localStorage)
+ */
+export function loadPuzzleBank(): PuzzleBankEntry[] {
+  try {
+    const raw = localStorage.getItem(PUZZLE_BANK_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error('Failed to load puzzle bank:', err);
+    return [];
+  }
+}
+
+export function saveToPuzzleBank(entry: PuzzleBankEntry): PuzzleBankEntry[] {
+  try {
+    const current = loadPuzzleBank();
+    const existsIndex = current.findIndex(
+      (item) => item.id === entry.id || (item.seed === entry.seed && item.difficulty === entry.difficulty)
+    );
+    const updated = [...current];
+    if (existsIndex >= 0) {
+      updated[existsIndex] = entry;
+    } else {
+      updated.unshift(entry);
+    }
+    localStorage.setItem(PUZZLE_BANK_KEY, JSON.stringify(updated));
+    return updated;
+  } catch (err) {
+    console.error('Failed to save puzzle to bank:', err);
+    return loadPuzzleBank();
+  }
+}
+
+export function deleteFromPuzzleBank(id: string): PuzzleBankEntry[] {
+  try {
+    const current = loadPuzzleBank();
+    const filtered = current.filter((item) => item.id !== id);
+    localStorage.setItem(PUZZLE_BANK_KEY, JSON.stringify(filtered));
+    return filtered;
+  } catch (err) {
+    console.error('Failed to delete puzzle from bank:', err);
+    return loadPuzzleBank();
+  }
 }
 

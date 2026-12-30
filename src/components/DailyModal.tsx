@@ -1,14 +1,37 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { PlayerSaveData } from '../types';
-import { X, Calendar, Flame, Play, CheckCircle2, Award } from 'lucide-react';
+import {
+  X,
+  Calendar,
+  Flame,
+  Play,
+  CheckCircle2,
+  Award,
+  Cog,
+  Shield,
+  Clock,
+} from 'lucide-react';
 import { sound } from '../engine/audio';
 import { checkDailyPuzzleNonRepeat, MIN_DAILY_NON_REPEAT_DAYS } from '../engine/levelLoader';
+import { DIFFICULTY_PROFILES, getDailyGeneratedPuzzle } from '../engine/puzzleGenerator';
 
 interface DailyModalProps {
   saveData: PlayerSaveData;
   onPlayDaily: () => void;
   onClose: () => void;
 }
+
+const BADGE_CLASSES: Record<
+  'emerald' | 'sky' | 'amber' | 'orange' | 'rose' | 'violet',
+  string
+> = {
+  emerald: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+  sky: 'bg-sky-500/15 border-sky-500/40 text-sky-300',
+  amber: 'bg-amber-500/15 border-amber-500/40 text-amber-300',
+  orange: 'bg-orange-500/15 border-orange-500/40 text-orange-300',
+  rose: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
+  violet: 'bg-violet-500/15 border-violet-500/40 text-violet-300',
+};
 
 export const DailyModal: React.FC<DailyModalProps> = ({
   saveData,
@@ -20,11 +43,28 @@ export const DailyModal: React.FC<DailyModalProps> = ({
   const isCompletedToday = dailyRecord?.completed || false;
   const currentStreak = saveData.statistics.currentDailyStreak;
   const longestStreak = saveData.statistics.longestDailyStreak;
-  const nonRepeatCheck = checkDailyPuzzleNonRepeat(
-    todayStr,
-    MIN_DAILY_NON_REPEAT_DAYS,
-    saveData.dailyPuzzles
+
+  const nonRepeatCheck = useMemo(
+    () =>
+      checkDailyPuzzleNonRepeat(
+        todayStr,
+        MIN_DAILY_NON_REPEAT_DAYS,
+        saveData.dailyPuzzles
+      ),
+    [todayStr, saveData.dailyPuzzles]
   );
+
+  const dailyBundle = useMemo(
+    () => getDailyGeneratedPuzzle(todayStr),
+    [todayStr]
+  );
+  const diffProfile = DIFFICULTY_PROFILES[dailyBundle.difficulty];
+  const movableCount = useMemo(
+    () => dailyBundle.puzzle.gears.filter((g) => g.movable).length,
+    [dailyBundle.puzzle.gears]
+  );
+  const obstacleCount = dailyBundle.puzzle.obstacles.length;
+  const timeLimit = dailyBundle.puzzle.rules.timeLimit;
 
   return (
     <div
@@ -55,9 +95,53 @@ export const DailyModal: React.FC<DailyModalProps> = ({
           </button>
         </div>
 
-        <p className="text-xs text-slate-300 leading-relaxed my-2 text-left bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
-          A unique mechanism #{nonRepeatCheck.levelId} is synchronized for today with guaranteed zero repeats across any 7-day or 30-day rolling period. Complete today's assembly to increment your consecutive daily streak.
-        </p>
+        {/* Today's Generated Mission Card */}
+        <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-left space-y-3 my-1">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-mono font-bold uppercase ${BADGE_CLASSES[diffProfile.accent]}`}
+            >
+              {diffProfile.label}
+            </span>
+            <span className="text-[11px] font-mono text-slate-400">
+              #{nonRepeatCheck.levelId}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-[10px] font-mono text-slate-400 flex items-center justify-center gap-1">
+                <Cog className="w-3 h-3 text-sky-400" />
+                COGS
+              </div>
+              <div className="text-base font-bold font-mono text-white mt-0.5">
+                {movableCount}
+              </div>
+            </div>
+            <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-[10px] font-mono text-slate-400 flex items-center justify-center gap-1">
+                <Shield className="w-3 h-3 text-amber-400" />
+                OBS
+              </div>
+              <div className="text-base font-bold font-mono text-amber-300 mt-0.5">
+                {obstacleCount}
+              </div>
+            </div>
+            <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+              <div className="text-[10px] font-mono text-slate-400 flex items-center justify-center gap-1">
+                <Clock className="w-3 h-3 text-rose-400" />
+                TIME
+              </div>
+              <div className="text-base font-bold font-mono text-rose-300 mt-0.5">
+                {timeLimit}s
+              </div>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Procedurally synthesized at random difficulty with guaranteed zero repeats across any 7-day or 30-day rolling period.
+          </p>
+        </div>
 
         {/* Streak Stats */}
         <div className="grid grid-cols-2 gap-3 my-4">

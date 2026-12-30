@@ -16,8 +16,13 @@ import {
   Sliders,
   Wrench,
   PenTool,
+  Sparkles,
+  CalendarClock,
+  Shield,
 } from 'lucide-react';
 import { sound } from '../engine/audio';
+import { getTotalPowerUpCount } from '../engine/powerUps';
+import { getCurrentWeekKey } from '../engine/puzzleGenerator';
 
 interface MainMenuProps {
   saveData: PlayerSaveData;
@@ -31,6 +36,10 @@ interface MainMenuProps {
   onOpenDevMode: () => void;
   onOpenWorkshop: () => void;
   onCreatePuzzle: () => void;
+  onOpenGenerator: () => void;
+  puzzleBankCount?: number;
+  onOpenWeekly: () => void;
+  onOpenPowerUps: () => void;
 }
 
 export const MainMenu: React.FC<MainMenuProps> = ({
@@ -45,6 +54,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenDevMode,
   onOpenWorkshop,
   onCreatePuzzle,
+  onOpenGenerator,
+  puzzleBankCount = 0,
+  onOpenWeekly,
+  onOpenPowerUps,
 }) => {
   const { currentLevel, levels } = saveData.playerProgress;
   const levelsList = Object.values(levels) as LevelProgress[];
@@ -52,6 +65,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const totalStars = levelsList.reduce((acc, l) => acc + (l?.stars || 0), 0);
   const bestScore = saveData.statistics.highestScore;
   const dailyStreak = saveData.statistics.currentDailyStreak;
+  const totalPowerUps = getTotalPowerUpCount(saveData.powerUps);
+  const weekKey = getCurrentWeekKey();
+  const weeklyReady = !saveData.weeklyPuzzles?.[weekKey] || saveData.weeklyPuzzles[weekKey].attemptsUsed < 1;
 
   return (
     <div
@@ -165,8 +181,58 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </button>
         </div>
 
+        {/* New Feature Modes Row: Generator, Weekly One-Attempt, Power-Ups */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full max-w-xl mt-4">
+          <button
+            id="generator-mode-btn"
+            onClick={() => {
+              sound.playGearSelect();
+              onOpenGenerator();
+            }}
+            className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-500/15 border border-indigo-400/40 hover:bg-indigo-500/25 text-indigo-200 font-bold text-xs tracking-wide transition active:scale-95 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-indigo-300" />
+            <span>GENERATOR</span>
+            {puzzleBankCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-slate-950/70 font-mono text-[10px] text-indigo-300">
+                {puzzleBankCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            id="weekly-mode-btn"
+            onClick={() => {
+              sound.playGearSelect();
+              onOpenWeekly();
+            }}
+            className="relative flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-rose-500/15 border border-rose-400/40 hover:bg-rose-500/25 text-rose-200 font-bold text-xs tracking-wide transition active:scale-95 cursor-pointer"
+          >
+            <CalendarClock className="w-4 h-4 text-rose-300" />
+            <span>WEEKLY</span>
+            {weeklyReady && (
+              <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" title="1-Attempt Weekly Puzzle Ready" />
+            )}
+          </button>
+
+          <button
+            id="powerups-mode-btn"
+            onClick={() => {
+              sound.playGearSelect();
+              onOpenPowerUps();
+            }}
+            className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-cyan-200 font-bold text-xs tracking-wide transition active:scale-95 cursor-pointer"
+          >
+            <Shield className="w-4 h-4 text-cyan-300" />
+            <span>POWER-UPS</span>
+            <span className="px-1.5 py-0.5 rounded bg-slate-950/70 font-mono text-[10px] text-cyan-300">
+              {totalPowerUps}
+            </span>
+          </button>
+        </div>
+
         {/* Secondary Navigation Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full max-w-2xl mt-6">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 w-full max-w-2xl mt-4">
           <button
             id="daily-puzzle-btn"
             onClick={() => {

@@ -50,7 +50,7 @@ export interface RuntimeGear extends GearData {
 
 export interface ObstacleData {
   id: string;
-  type: 'block' | 'barrier' | 'pin';
+  type: 'block' | 'barrier' | 'pin' | 'wall' | 'gate';
   x: number;
   y: number;
   width: number;
@@ -59,6 +59,59 @@ export interface ObstacleData {
   collision: boolean;
   visible: boolean;
   movable?: boolean;
+  destructible?: boolean;
+  label?: string;
+}
+
+export type GeneratorDifficulty =
+  | 'easy'
+  | 'medium'
+  | 'hard'
+  | 'expert'
+  | 'master'
+  | 'legendary';
+
+export type PowerUpType =
+  | 'timeFreeze'
+  | 'autoPlace'
+  | 'barrierBreaker'
+  | 'blueprint';
+
+export type PowerUpInventory = Record<PowerUpType, number>;
+
+export interface PowerUpReward {
+  type: PowerUpType;
+  amount: number;
+}
+
+export interface PowerUpGoalDef {
+  id: string;
+  name: string;
+  description: string;
+  category: 'campaign' | 'precision' | 'speed' | 'mode' | 'mastery';
+  targetValue: number;
+  rewards: PowerUpReward[];
+}
+
+export interface PowerUpGoalProgress {
+  completed: boolean;
+  completedAt?: string;
+  progress: number;
+}
+
+export interface WeeklyPuzzleRecord {
+  weekKey: string;
+  seed: number;
+  difficulty: GeneratorDifficulty;
+  puzzleName: string;
+  status: 'started' | 'completed' | 'failed';
+  attemptsUsed: number;
+  startedAt: string;
+  completedAt?: string;
+  score?: number;
+  stars?: number;
+  timeTaken?: number;
+  moves?: number;
 }
 
 export interface TargetRequirement {
@@ -223,6 +276,13 @@ export interface PlayerStatistics {
   currentDailyStreak: number;
   longestDailyStreak: number;
   lastDailyDate?: string;
+  dailyCompletedCount?: number;
+  generatedCompletedCount?: number;
+  hardCompletedCount?: number;
+  flawlessCompletedCount?: number;
+  fastCompletedCount?: number;
+  weeklyCompletedCount?: number;
+  powerUpsUsed?: number;
   challengeRecord: {
     highestLevel: number;
     highestScore: number;
@@ -290,6 +350,9 @@ export interface PlayerSaveData {
       longestStreak: number;
     };
   };
+  powerUps: PowerUpInventory;
+  powerUpGoals: Record<string, PowerUpGoalProgress>;
+  weeklyPuzzles: Record<string, WeeklyPuzzleRecord>;
   customPuzzles?: Record<string, CustomPuzzle>;
 }
 
@@ -298,6 +361,14 @@ export interface CustomPuzzle extends LevelData {
   updatedAt: string;
   author?: string;
   isVerified?: boolean;
+}
+
+export interface PuzzleBankEntry {
+  id: string;
+  seed: number;
+  difficulty: GeneratorDifficulty;
+  savedAt: string;
+  puzzle: CustomPuzzle;
 }
 
 export interface WorldDef {

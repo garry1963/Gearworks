@@ -5,6 +5,8 @@ import {
   RuntimeGear,
   LevelProgress,
   CustomPuzzle,
+  PowerUpType,
+  PuzzleBankEntry,
 } from './types';
 import {
   loadSaveData,
@@ -13,6 +15,9 @@ import {
   loadCustomPuzzles,
   saveCustomPuzzle,
   deleteCustomPuzzle,
+  loadPuzzleBank,
+  saveToPuzzleBank,
+  deleteFromPuzzleBank,
   DEFAULT_STARTER_PUZZLE,
 } from './engine/storage';
 import {
@@ -41,6 +46,15 @@ import { DevDebugDrawer } from './components/DevDebugDrawer';
 import { PuzzleEditorScreen } from './components/PuzzleEditorScreen';
 import { CustomPuzzleModal } from './components/CustomPuzzleModal';
 import { ExportImportModal } from './components/ExportImportModal';
+import { PuzzleGeneratorModal } from './components/PuzzleGeneratorModal';
+import { WeeklyModal } from './components/WeeklyModal';
+import { PowerUpsModal } from './components/PowerUpsModal';
+import { getCurrentWeekKey, getWeeklyPuzzle } from './engine/puzzleGenerator';
+import {
+  evaluatePowerUpRewards,
+  EarnedPowerUpEvent,
+  isHardDifficulty,
+} from './engine/powerUps';
 
 type ScreenType = 'menu' | 'game' | 'editor';
 type ModalType =
@@ -55,7 +69,10 @@ type ModalType =
   | 'levelComplete'
   | 'levelFailed'
   | 'workshop'
-  | 'exportImport';
+  | 'exportImport'
+  | 'generator'
+  | 'weekly'
+  | 'powerUps';
 
 export default function App() {
   const [saveData, setSaveData] = useState<PlayerSaveData>(() => loadSaveData());
@@ -65,17 +82,21 @@ export default function App() {
 
   // Custom puzzle workshop state
   const [customPuzzles, setCustomPuzzles] = useState<CustomPuzzle[]>(() => loadCustomPuzzles());
+  const [puzzleBank, setPuzzleBank] = useState<PuzzleBankEntry[]>(() => loadPuzzleBank());
   const [currentEditingPuzzle, setCurrentEditingPuzzle] = useState<CustomPuzzle | null>(null);
   const [exportTargetPuzzle, setExportTargetPuzzle] = useState<CustomPuzzle | null>(null);
 
   // Active game session state
-  const [gameMode, setGameMode] = useState<'campaign' | 'daily' | 'challenge' | 'custom'>('campaign');
+  const [gameMode, setGameMode] = useState<'campaign' | 'daily' | 'challenge' | 'custom' | 'generated' | 'weekly'>('campaign');
+  const [activeWeeklyKey, setActiveWeeklyKey] = useState<string | null>(null);
+  const [activeGeneratedPuzzle, setActiveGeneratedPuzzle] = useState<CustomPuzzle | null>(null);
   const [currentLevelId, setCurrentLevelId] = useState<number>(1);
   const [loadedResult, setLoadedResult] = useState<LoadedLevelResult | null>(null);
   const [gameSessionId, setGameSessionId] = useState<number>(1);
 
   // Completion metrics
   const [lastScoreResult, setLastScoreResult] = useState<ScoreCalculationResult | null>(null);
+  const [lastEarnedPowerUps, setLastEarnedPowerUps] = useState<EarnedPowerUpEvent[]>([]);
   const [lastCompletionStats, setLastCompletionStats] = useState<{
     timeRemaining: number;
     timeTaken: number;
@@ -181,10 +202,11 @@ export default function App() {
   );
 
   // Start Level
-  const startLevel = useCallback((levelId: number, mode: 'campaign' | 'daily' | 'challenge' | 'custom' = 'campaign', customLevel?: any) => {
+  const startLevel = useCallback((levelId: number, mode: 'campaign' | 'daily' | 'challenge' | 'custom' | 'generated' | 'weekly' = 'campaign', customLevel?: any) => {
     console.log('startLevel called', {levelId, mode});
     setGameMode(mode);
     setCurrentLevelId(levelId);
+    setLastEarnedPowerUps([]);
     setGameSessionId((s) => s + 1);
 
     let loaded: LoadedLevelResult | null = null;
@@ -192,7 +214,7 @@ export default function App() {
       if (mode === 'daily') {
         const todayStr = new Date().toISOString().split('T')[0];
         loaded = getDailyLevel(todayStr, saveDataRef.current.dailyPuzzles);
-      } else if (mode === 'custom' && customLevel) {
+      } else if ((mode === 'custom' || mode === 'generated') && customLevel) {
         loaded = loadCustomLevel({ 
           ...customLevel,
           id: customLevel.id || 999, 
@@ -308,107 +330,166 @@ export default function App() {
         invalidPlacements: stats.invalidPlacements,
       });
 
-      // Update Player Save Data
-      setSaveData((prev) => {
-        const prevLvl = prev.playerProgress.levels[level.id] || {
-          unlocked: true,
-          completed: false,
-          stars: 0,
-          bestScore: 0,
-          bestTime: null,
-          bestMoves: null,
-          attempts: 1,
-          hintsUsed: 0,
+      // Compute updated save data & power-up rewards purely outside state updater
+      const prev = saveDataRef.current;
+      const prevLvl = prev.playerProgress.levels[level.id] || {
+        unlocked: true,
+        completed: false,
+        stars: 0,
+        bestScore: 0,
+        bestTime: null,
+        bestMoves: null,
+        attempts: 1,
+        hintsUsed: 0,
+      };
+
+      const newStars = Math.max(prevLvl.stars, scoreCalc.starsEarned);
+      const newBestScore = Math.max(prevLvl.bestScore, scoreCalc.finalScore);
+      const newBestTime = prevLvl.bestTime ? Math.min(prevLvl.bestTime, timeTaken) : timeTaken;
+      const newBestMoves = prevLvl.bestMoves ? Math.min(prevLvl.bestMoves, stats.moves) : stats.moves;
+
+      const isCampaign = gameMode === 'campaign';
+      const nextLevelId = level.id + 1;
+
+      const updatedLevels: Record<number, LevelProgress> = { ...prev.playerProgress.levels };
+      if (isCampaign) {
+        updatedLevels[level.id] = {
+          ...prevLvl,
+          completed: true,
+          stars: newStars,
+          bestScore: newBestScore,
+          bestTime: newBestTime,
+          bestMoves: newBestMoves,
         };
 
-        const newStars = Math.max(prevLvl.stars, scoreCalc.starsEarned);
-        const newBestScore = Math.max(prevLvl.bestScore, scoreCalc.finalScore);
-        const newBestTime = prevLvl.bestTime ? Math.min(prevLvl.bestTime, timeTaken) : timeTaken;
-        const newBestMoves = prevLvl.bestMoves ? Math.min(prevLvl.bestMoves, stats.moves) : stats.moves;
-
-        const isCampaign = gameMode === 'campaign';
-        const nextLevelId = level.id + 1;
-        
-        let updatedLevels: Record<number, LevelProgress> = { ...prev.playerProgress.levels };
-        
-        if (isCampaign) {
-          updatedLevels[level.id] = {
-            ...prevLvl,
-            completed: true,
-            stars: newStars,
-            bestScore: newBestScore,
-            bestTime: newBestTime,
-            bestMoves: newBestMoves,
+        if (nextLevelId <= 100 && !updatedLevels[nextLevelId]) {
+          updatedLevels[nextLevelId] = {
+            unlocked: true,
+            completed: false,
+            stars: 0,
+            bestScore: 0,
+            bestTime: null,
+            bestMoves: null,
+            attempts: 0,
+            hintsUsed: 0,
           };
-
-          if (nextLevelId <= 100 && !updatedLevels[nextLevelId]) {
-            updatedLevels[nextLevelId] = {
-              unlocked: true,
-              completed: false,
-              stars: 0,
-              bestScore: 0,
-              bestTime: null,
-              bestMoves: null,
-              attempts: 0,
-              hintsUsed: 0,
-            };
-          } else if (nextLevelId <= 100 && updatedLevels[nextLevelId]) {
-            updatedLevels[nextLevelId].unlocked = true;
-          }
+        } else if (nextLevelId <= 100 && updatedLevels[nextLevelId]) {
+          updatedLevels[nextLevelId].unlocked = true;
         }
+      }
 
-        // Daily mission update
-        const todayStr = new Date().toISOString().split('T')[0];
-        let dailyStreak = prev.statistics.currentDailyStreak;
-        let longestStreak = prev.statistics.longestDailyStreak;
-        const updatedDaily = { ...prev.dailyPuzzles };
+      // Daily mission update
+      const todayStr = new Date().toISOString().split('T')[0];
+      let dailyStreak = prev.statistics.currentDailyStreak;
+      let longestStreak = prev.statistics.longestDailyStreak;
+      const updatedDaily = { ...prev.dailyPuzzles };
 
-        if (gameMode === 'daily') {
-          if (!updatedDaily[todayStr]?.completed) {
-            dailyStreak += 1;
-            longestStreak = Math.max(longestStreak, dailyStreak);
-          }
-          updatedDaily[todayStr] = {
-            ...(updatedDaily[todayStr] || {}),
-            levelId: String(level.id),
-            completed: true,
-            score: scoreCalc.finalScore,
-            completedAt: new Date().toISOString(),
-          };
+      if (gameMode === 'daily') {
+        if (!updatedDaily[todayStr]?.completed) {
+          dailyStreak += 1;
+          longestStreak = Math.max(longestStreak, dailyStreak);
         }
-
-        // Calculate aggregate statistics
-        const completedLevelsList = Object.values(updatedLevels).filter((l) => l.completed);
-        const totalCompleted = completedLevelsList.length;
-        const totalStarsAccum = Object.values(updatedLevels).reduce((acc, l) => acc + (l.stars || 0), 0);
-        const threeStarCount = Object.values(updatedLevels).filter((l) => l.stars === 3).length;
-        const totalMovesAccum = prev.statistics.totalMoves + stats.moves;
-        const totalScoreAccum = prev.statistics.totalScore + scoreCalc.finalScore;
-
-        return {
-          ...prev,
-          playerProgress: {
-            ...prev.playerProgress,
-            currentLevel: isCampaign ? Math.min(100, Math.max(prev.playerProgress.currentLevel, nextLevelId)) : prev.playerProgress.currentLevel,
-            levels: updatedLevels,
-          },
-          dailyPuzzles: updatedDaily,
-          statistics: {
-            ...prev.statistics,
-            levelsCompleted: totalCompleted,
-            totalScore: totalScoreAccum,
-            highestScore: Math.max(prev.statistics.highestScore, scoreCalc.finalScore),
-            totalStars: totalStarsAccum,
-            threeStarLevels: threeStarCount,
-            totalMoves: totalMovesAccum,
-            averageMoves: totalMovesAccum / Math.max(1, prev.statistics.levelsAttempted),
-            hintsUsed: prev.statistics.hintsUsed + stats.hintsUsed,
-            invalidPlacements: prev.statistics.invalidPlacements + stats.invalidPlacements,
-            currentDailyStreak: dailyStreak,
-            longestDailyStreak: longestStreak,
-          },
+        updatedDaily[todayStr] = {
+          ...(updatedDaily[todayStr] || {}),
+          levelId: String(level.id),
+          completed: true,
+          score: scoreCalc.finalScore,
+          completedAt: new Date().toISOString(),
         };
+      }
+
+      // Calculate aggregate statistics
+      const completedLevelsList = Object.values(updatedLevels).filter((l) => l.completed);
+      const totalCompleted = completedLevelsList.length;
+      const totalStarsAccum = Object.values(updatedLevels).reduce((acc, l) => acc + (l.stars || 0), 0);
+      const threeStarCount = Object.values(updatedLevels).filter((l) => l.stars === 3).length;
+      const totalMovesAccum = prev.statistics.totalMoves + stats.moves;
+      const totalScoreAccum = prev.statistics.totalScore + scoreCalc.finalScore;
+
+      // Track new mode & mastery counters for power-up goals
+      const isFastRun = Boolean(level.rules.timed) && stats.timeRemaining >= totalTime * 0.4;
+      const isFlawless = stats.invalidPlacements === 0;
+      const isHard = isHardDifficulty(level.difficulty);
+
+      const nextWeeklyPuzzles = { ...(prev.weeklyPuzzles || {}) };
+      let weeklyCompletedDelta = 0;
+      if (gameMode === 'weekly' && activeWeeklyKey) {
+        const prevRec = nextWeeklyPuzzles[activeWeeklyKey];
+        if (prevRec?.status !== 'completed') {
+          weeklyCompletedDelta = 1;
+        }
+        nextWeeklyPuzzles[activeWeeklyKey] = {
+          ...(prevRec || {
+            weekKey: activeWeeklyKey,
+            seed: level.id,
+            difficulty: (level.difficulty as any) || 'expert',
+            attemptsUsed: 1,
+            score: 0,
+          }),
+          attemptsUsed: 1,
+          status: 'completed',
+          score: scoreCalc.finalScore,
+          completedAt: new Date().toISOString(),
+        };
+      }
+
+      const nextSavePreReward: PlayerSaveData = {
+        ...prev,
+        playerProgress: {
+          ...prev.playerProgress,
+          currentLevel: isCampaign
+            ? Math.min(100, Math.max(prev.playerProgress.currentLevel, nextLevelId))
+            : prev.playerProgress.currentLevel,
+          levels: updatedLevels,
+        },
+        dailyPuzzles: updatedDaily,
+        weeklyPuzzles: nextWeeklyPuzzles,
+        statistics: {
+          ...prev.statistics,
+          levelsCompleted: totalCompleted,
+          totalScore: totalScoreAccum,
+          highestScore: Math.max(prev.statistics.highestScore, scoreCalc.finalScore),
+          totalStars: totalStarsAccum,
+          threeStarLevels: threeStarCount,
+          totalMoves: totalMovesAccum,
+          averageMoves: totalMovesAccum / Math.max(1, prev.statistics.levelsAttempted),
+          hintsUsed: prev.statistics.hintsUsed + stats.hintsUsed,
+          invalidPlacements: prev.statistics.invalidPlacements + stats.invalidPlacements,
+          currentDailyStreak: dailyStreak,
+          longestDailyStreak: longestStreak,
+          dailyCompletedCount:
+            (prev.statistics.dailyCompletedCount || 0) + (gameMode === 'daily' ? 1 : 0),
+          generatedCompletedCount:
+            (prev.statistics.generatedCompletedCount || 0) + (gameMode === 'generated' ? 1 : 0),
+          hardCompletedCount:
+            (prev.statistics.hardCompletedCount || 0) + (isHard ? 1 : 0),
+          flawlessCompletedCount:
+            (prev.statistics.flawlessCompletedCount || 0) + (isFlawless ? 1 : 0),
+          fastCompletedCount:
+            (prev.statistics.fastCompletedCount || 0) + (isFastRun ? 1 : 0),
+          weeklyCompletedCount:
+            (prev.statistics.weeklyCompletedCount || 0) + weeklyCompletedDelta,
+        },
+      };
+
+      const rewardEval = evaluatePowerUpRewards({
+        saveData: nextSavePreReward,
+        completedLevel: level,
+        gameMode,
+        starsEarned: scoreCalc.starsEarned,
+        timeRemaining: stats.timeRemaining,
+        invalidPlacements: stats.invalidPlacements,
       });
+
+      const finalSave: PlayerSaveData = {
+        ...nextSavePreReward,
+        powerUps: rewardEval.powerUps,
+        powerUpGoals: rewardEval.powerUpGoals,
+      };
+
+      saveDataRef.current = finalSave;
+      setSaveData(finalSave);
+      setLastEarnedPowerUps(rewardEval.earnedEvents);
 
       // Check achievements
       checkAchievements(
@@ -421,7 +502,7 @@ export default function App() {
 
       setActiveModal('levelComplete');
     },
-    [loadedResult, gameMode, checkAchievements]
+    [loadedResult, gameMode, activeWeeklyKey, checkAchievements]
   );
 
   // Handle Level Failed
@@ -432,8 +513,113 @@ export default function App() {
       moves: stats.moves,
       invalidPlacements: stats.invalidPlacements,
     });
+    if (gameMode === 'weekly' && activeWeeklyKey) {
+      setSaveData((prev) => ({
+        ...prev,
+        weeklyPuzzles: {
+          ...(prev.weeklyPuzzles || {}),
+          [activeWeeklyKey]: {
+            ...(prev.weeklyPuzzles?.[activeWeeklyKey] || {
+              weekKey: activeWeeklyKey,
+              seed: loadedResult?.level.id || 0,
+              difficulty: 'expert',
+              attemptsUsed: 1,
+              score: 0,
+            }),
+            attemptsUsed: 1,
+            status: 'failed',
+          },
+        },
+      }));
+    }
     setActiveModal('levelFailed');
-  }, [loadedResult]);
+  }, [loadedResult, gameMode, activeWeeklyKey]);
+
+  // Launch a procedurally generated puzzle
+  const handleStartGeneratedPuzzle = useCallback((puzzle: CustomPuzzle) => {
+    const loaded = loadCustomLevel(puzzle);
+    setActiveGeneratedPuzzle(puzzle);
+    setGameMode('generated');
+    setActiveWeeklyKey(null);
+    setLastEarnedPowerUps([]);
+    setGameSessionId((s) => s + 1);
+    setLoadedResult(loaded);
+    setCurrentLevelId(loaded.level.id);
+    setCurrentScreen('game');
+    setActiveModal(null);
+    setSaveData((prev) => ({
+      ...prev,
+      statistics: {
+        ...prev.statistics,
+        levelsAttempted: prev.statistics.levelsAttempted + 1,
+      },
+    }));
+  }, []);
+
+  // Launch the strict One-Attempt Weekly Puzzle and lock the attempt immediately
+  const handleStartWeeklyPuzzle = useCallback(() => {
+    const weekKey = getCurrentWeekKey();
+    const existing = saveDataRef.current.weeklyPuzzles?.[weekKey];
+    if (existing && existing.attemptsUsed >= 1) {
+      return;
+    }
+    const bundle = getWeeklyPuzzle(weekKey);
+    const loaded = loadCustomLevel(bundle.puzzle);
+
+    const lockedRecord = {
+      weekKey,
+      seed: bundle.seed,
+      difficulty: bundle.difficulty,
+      attemptsUsed: 1,
+      status: 'started' as const,
+      score: 0,
+      startedAt: new Date().toISOString(),
+    };
+
+    setSaveData((prev) => {
+      const next: PlayerSaveData = {
+        ...prev,
+        weeklyPuzzles: {
+          ...(prev.weeklyPuzzles || {}),
+          [weekKey]: lockedRecord,
+        },
+        statistics: {
+          ...prev.statistics,
+          levelsAttempted: prev.statistics.levelsAttempted + 1,
+        },
+      };
+      // Persist immediately before game screen mounts so refreshing cannot reset attempt
+      saveGameData(next);
+      return next;
+    });
+
+    setActiveWeeklyKey(weekKey);
+    setGameMode('weekly');
+    setLastEarnedPowerUps([]);
+    setGameSessionId((s) => s + 1);
+    setLoadedResult(loaded);
+    setCurrentLevelId(loaded.level.id);
+    setCurrentScreen('game');
+    setActiveModal(null);
+  }, []);
+
+  // Consume one earned power-up charge
+  const handleUsePowerUp = useCallback((type: PowerUpType): boolean => {
+    const currentCount = saveDataRef.current.powerUps?.[type] || 0;
+    if (currentCount <= 0) return false;
+    setSaveData((prev) => ({
+      ...prev,
+      powerUps: {
+        ...prev.powerUps,
+        [type]: Math.max(0, (prev.powerUps?.[type] || 0) - 1),
+      },
+      statistics: {
+        ...prev.statistics,
+        powerUpsUsed: (prev.statistics.powerUpsUsed || 0) + 1,
+      },
+    }));
+    return true;
+  }, []);
 
   // Quick Solution Applier for Testing
   const handleApplySolution = useCallback(() => {
@@ -647,6 +833,16 @@ export default function App() {
     setCustomPuzzles(loadCustomPuzzles());
   }, []);
 
+  const handleSaveToPuzzleBank = useCallback((entry: PuzzleBankEntry) => {
+    const updated = saveToPuzzleBank(entry);
+    setPuzzleBank(updated);
+  }, []);
+
+  const handleDeleteFromPuzzleBank = useCallback((id: string) => {
+    const updated = deleteFromPuzzleBank(id);
+    setPuzzleBank(updated);
+  }, []);
+
   // Reset all game data
   const handleResetAllData = useCallback(() => {
     setSaveData(JSON.parse(JSON.stringify(defaultSaveData)));
@@ -670,6 +866,10 @@ export default function App() {
           onOpenDevMode={() => setIsDevOpen(true)}
           onOpenWorkshop={() => setActiveModal('workshop')}
           onCreatePuzzle={() => handleCreateNewPuzzle('blank')}
+          onOpenGenerator={() => setActiveModal('generator')}
+          puzzleBankCount={puzzleBank.length}
+          onOpenWeekly={() => setActiveModal('weekly')}
+          onOpenPowerUps={() => setActiveModal('powerUps')}
         />
       )}
 
@@ -692,6 +892,9 @@ export default function App() {
           levelData={loadedResult.level}
           initialGears={loadedResult.runtimeGears}
           settings={saveData.settings}
+          gameMode={gameMode}
+          powerUps={saveData.powerUps}
+          onUsePowerUp={handleUsePowerUp}
           onHome={() => {
             sound.playGearSelect();
             setCurrentScreen('menu');
@@ -755,9 +958,17 @@ export default function App() {
           timeTaken={lastCompletionStats.timeTaken}
           moves={lastCompletionStats.moves}
           bestScore={saveData.playerProgress.levels[loadedResult.level.id]?.bestScore || 0}
-          hasNextLevel={loadedResult.level.id < 100}
+          hasNextLevel={gameMode === 'campaign' && loadedResult.level.id < 100}
+          isWeekly={gameMode === 'weekly'}
+          earnedPowerUps={lastEarnedPowerUps}
           onNextLevel={() => startLevel(loadedResult.level.id + 1, 'campaign')}
-          onReplay={() => startLevel(loadedResult.level.id, gameMode)}
+          onReplay={() => {
+            if (gameMode === 'generated' && activeGeneratedPuzzle) {
+              handleStartGeneratedPuzzle(activeGeneratedPuzzle);
+            } else {
+              startLevel(loadedResult.level.id, gameMode);
+            }
+          }}
           onLevelSelect={() => {
             setActiveModal('levelSelect');
             setCurrentScreen('menu');
@@ -775,7 +986,14 @@ export default function App() {
           levelName={loadedResult.level.name}
           moves={lastCompletionStats.moves}
           bestScore={saveData.playerProgress.levels[loadedResult.level.id]?.bestScore || 0}
-          onTryAgain={() => startLevel(loadedResult.level.id, gameMode)}
+          isWeekly={gameMode === 'weekly'}
+          onTryAgain={() => {
+            if (gameMode === 'generated' && activeGeneratedPuzzle) {
+              handleStartGeneratedPuzzle(activeGeneratedPuzzle);
+            } else {
+              startLevel(loadedResult.level.id, gameMode);
+            }
+          }}
           onLevelSelect={() => {
             setActiveModal('levelSelect');
             setCurrentScreen('menu');
@@ -791,8 +1009,15 @@ export default function App() {
         <PauseModal
           levelNumber={loadedResult.level.id}
           levelName={loadedResult.level.name}
+          isWeekly={gameMode === 'weekly'}
           onResume={() => setActiveModal(null)}
-          onRestart={() => startLevel(loadedResult.level.id, gameMode)}
+          onRestart={() => {
+            if (gameMode === 'generated' && activeGeneratedPuzzle) {
+              handleStartGeneratedPuzzle(activeGeneratedPuzzle);
+            } else {
+              startLevel(loadedResult.level.id, gameMode);
+            }
+          }}
           onLevelSelect={() => {
             setActiveModal('levelSelect');
             setCurrentScreen('menu');
@@ -802,6 +1027,37 @@ export default function App() {
             setActiveModal(null);
             setCurrentScreen('menu');
           }}
+        />
+      )}
+
+      {activeModal === 'generator' && (
+        <PuzzleGeneratorModal
+          puzzleBank={puzzleBank}
+          onPlayPuzzle={handleStartGeneratedPuzzle}
+          onEditInWorkshop={(puz) => {
+            handleSaveCustomPuzzle(puz);
+            setCurrentEditingPuzzle(puz);
+            setCurrentScreen('editor');
+            setActiveModal(null);
+          }}
+          onSaveToBank={handleSaveToPuzzleBank}
+          onDeleteFromBank={handleDeleteFromPuzzleBank}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'weekly' && (
+        <WeeklyModal
+          saveData={saveData}
+          onStartWeekly={handleStartWeeklyPuzzle}
+          onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {activeModal === 'powerUps' && (
+        <PowerUpsModal
+          saveData={saveData}
+          onClose={() => setActiveModal(null)}
         />
       )}
 

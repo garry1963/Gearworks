@@ -135,6 +135,17 @@ export function validateLevel(level: LevelData): ValidationReport {
       }
     }
 
+    // Check collisions between solution placements and obstacles
+    if (level.obstacles) {
+      for (const obs of level.obstacles) {
+        for (const sg of simulatedGears) {
+          if (checkObstacleCollision({ x: sg.currentX, y: sg.currentY, radius: sg.radius }, obs)) {
+            errors.push(`Rule 8 Failed: Solution placement for '${sg.id}' collides with obstacle '${obs.id}'.`);
+          }
+        }
+      }
+    }
+
     // Check solution connectivity
     const connectionTest = calculateConnections(simulatedGears, level.targets);
     if (!connectionTest.isLevelComplete) {

@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { ScoreCalculationResult } from '../engine/scoring';
-import { Star, Trophy, Clock, Play, RotateCcw, Grid, Home, Zap, Flame } from 'lucide-react';
+import { Star, Trophy, Clock, Play, RotateCcw, Grid, Home, Zap, Flame, Sparkles } from 'lucide-react';
 import { sound } from '../engine/audio';
+import { EarnedPowerUpEvent, POWER_UP_META } from '../engine/powerUps';
 
 interface LevelCompleteModalProps {
   levelNumber: number;
@@ -13,6 +14,8 @@ interface LevelCompleteModalProps {
   moves: number;
   bestScore: number;
   hasNextLevel: boolean;
+  isWeekly?: boolean;
+  earnedPowerUps?: EarnedPowerUpEvent[];
   onNextLevel: () => void;
   onReplay: () => void;
   onLevelSelect: () => void;
@@ -27,6 +30,8 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   moves,
   bestScore,
   hasNextLevel,
+  isWeekly = false,
+  earnedPowerUps = [],
   onNextLevel,
   onReplay,
   onLevelSelect,
@@ -187,6 +192,32 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
               </div>
             )}
           </div>
+          {/* Newly Earned Power-Up Rewards */}
+          {earnedPowerUps.length > 0 && (
+            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-cyan-950/60 via-violet-950/50 to-emerald-950/50 border border-cyan-500/40 space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold text-cyan-300 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Power-Ups Earned!</span>
+              </div>
+              <div className="space-y-1.5">
+                {earnedPowerUps.map((ev, idx) => (
+                  <div key={`${ev.sourceName}-${idx}`} className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                    <span className="text-slate-200 font-semibold">{ev.sourceName}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {ev.rewards.map((r, rIdx) => (
+                        <span
+                          key={`${r.type}-${rIdx}`}
+                          className="px-2 py-0.5 rounded-md bg-slate-950/80 border border-cyan-500/30 font-mono text-[10px] text-cyan-200 font-bold"
+                        >
+                          +{r.amount} {POWER_UP_META[r.type].shortName}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
@@ -209,18 +240,20 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              id="replay-level-btn"
-              onClick={() => {
-                sound.playGearSelect();
-                onReplay();
-              }}
-              className="flex items-center justify-center gap-1.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition active:scale-95"
-            >
-              <RotateCcw className="w-4 h-4 text-amber-400" />
-              <span>REPLAY</span>
-            </button>
+          <div className={`grid gap-2 ${isWeekly ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            {!isWeekly && (
+              <button
+                id="replay-level-btn"
+                onClick={() => {
+                  sound.playGearSelect();
+                  onReplay();
+                }}
+                className="flex items-center justify-center gap-1.5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition active:scale-95"
+              >
+                <RotateCcw className="w-4 h-4 text-amber-400" />
+                <span>REPLAY</span>
+              </button>
+            )}
 
             <button
               id="complete-level-select-btn"
