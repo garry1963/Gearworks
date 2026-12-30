@@ -5,6 +5,7 @@
   "name": "Big And Small",
   "difficulty": "easy",
   "concept": "mixed_sizes",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,97 +24,124 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 200,
-      "y": 320,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 150,
+      "y": 275,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output",
-      "x": 680,
-      "y": 320,
-      "radius": 60,
-      "teeth": 18,
+      "x": 470,
+      "y": 319,
+      "radius": 44,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
-      "material": "brass"
-    },
-    {
-      "id": "gear_large",
-      "type": "large",
-      "name": "Copper Flywheel (Large)",
-      "x": 320,
-      "y": 590,
-      "initialX": 320,
-      "initialY": 590,
-      "radius": 80,
-      "teeth": 24,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
       "snapDistance": 50,
-      "material": "copper"
-    },
-    {
-      "id": "gear_small",
-      "type": "small",
-      "name": "Brass Pinion (Small)",
-      "x": 500,
-      "y": 590,
-      "initialX": 500,
-      "initialY": 590,
-      "radius": 40,
-      "teeth": 12,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 45,
       "material": "brass"
-    },
-    {
-      "id": "gear_std",
-      "type": "standard",
-      "name": "Steel Spur (Standard)",
-      "x": 660,
-      "y": 590,
-      "initialX": 660,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 225,
+      "y": 241,
+      "width": 26,
+      "height": 26,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    },
+    {
+      "id": "obs_02",
+      "x": 285,
+      "y": 341,
+      "width": 40,
+      "height": 44,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -125,32 +153,32 @@
     "multipleSolutions": false,
     "placements": [
       {
-        "gearId": "gear_large",
-        "x": 340,
-        "y": 320
+        "gearId": "gear_01",
+        "x": 228,
+        "y": 315
       },
       {
-        "gearId": "gear_small",
-        "x": 460,
-        "y": 320
+        "gearId": "gear_02",
+        "x": 307,
+        "y": 287
       },
       {
-        "gearId": "gear_std",
-        "x": 560,
-        "y": 320
+        "gearId": "gear_03",
+        "x": 384,
+        "y": 319
       }
     ],
     "connectionOrder": [
       "power_01",
-      "gear_large",
-      "gear_small",
-      "gear_std",
+      "gear_01",
+      "gear_02",
+      "gear_03",
       "target_01"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
@@ -158,12 +186,12 @@
   "stars": {
     "three": {
       "maxMoves": 3,
-      "minimumTimeRemaining": 100,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
       "maxMoves": 5,
-      "minimumTimeRemaining": 50
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -173,24 +201,21 @@
     {
       "id": 1,
       "type": "highlightGear",
-      "gearId": "gear_large",
-      "text": "The large copper gear meshes with the motor across a 140px radius sum."
+      "gearId": "gear_01",
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
-      "gearId": "gear_large",
-      "targetX": 340,
-      "targetY": 320,
-      "text": "Place the large gear at x=340, y=320."
+      "gearId": "gear_01",
+      "targetX": 228,
+      "targetY": 315,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_small",
-      "targetX": 460,
-      "targetY": 320,
-      "text": "The small gear slots between the large flywheel and the standard gear."
+      "type": "connectionPath",
+      "text": "Route power past 1 pin, 1 block to drive all 1 output."
     }
   ],
   "metadata": {
@@ -199,9 +224,9 @@
     "challengeEligible": true,
     "tags": [
       "mixed_sizes",
-      "large_gear",
-      "small_gear"
+      "easy",
+      "standard"
     ],
-    "description": "Orchestrate large copper, small brass, and standard steel gears in pitch harmony."
+    "description": "Easy procedural mechanism (Seed #3883708108). Obstacles: 1 pin, 1 block."
   }
 }

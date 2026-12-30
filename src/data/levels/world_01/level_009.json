@@ -5,6 +5,7 @@
   "name": "The Long Chain",
   "difficulty": "easy",
   "concept": "long_chain",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,116 +24,124 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 160,
-      "y": 320,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 150,
+      "y": 269,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output",
-      "x": 760,
-      "y": 320,
-      "radius": 60,
-      "teeth": 18,
+      "x": 470,
+      "y": 310,
+      "radius": 44,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
+      "snapDistance": 50,
       "material": "brass"
-    },
-    {
-      "id": "gear_01",
-      "type": "standard",
-      "name": "Link Gear 1",
-      "x": 260,
-      "y": 590,
-      "initialX": 260,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_02",
-      "type": "standard",
-      "name": "Link Gear 2",
-      "x": 420,
-      "y": 590,
-      "initialX": 420,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_03",
-      "type": "standard",
-      "name": "Link Gear 3",
-      "x": 580,
-      "y": 590,
-      "initialX": 580,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_04",
-      "type": "standard",
-      "name": "Link Gear 4",
-      "x": 740,
-      "y": 590,
-      "initialX": 740,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 378,
+      "y": 217,
+      "width": 42,
+      "height": 37,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    },
+    {
+      "id": "obs_02",
+      "x": 226,
+      "y": 233,
+      "width": 24,
+      "height": 24,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -140,28 +149,23 @@
     }
   ],
   "solution": {
-    "minimumMoves": 4,
-    "multipleSolutions": true,
+    "minimumMoves": 3,
+    "multipleSolutions": false,
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 280,
-        "y": 320
+        "x": 229,
+        "y": 307
       },
       {
         "gearId": "gear_02",
-        "x": 400,
-        "y": 320
+        "x": 307,
+        "y": 277
       },
       {
         "gearId": "gear_03",
-        "x": 520,
-        "y": 320
-      },
-      {
-        "gearId": "gear_04",
-        "x": 640,
-        "y": 320
+        "x": 384,
+        "y": 310
       }
     ],
     "connectionOrder": [
@@ -169,26 +173,25 @@
       "gear_01",
       "gear_02",
       "gear_03",
-      "gear_04",
       "target_01"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
-      "maxMoves": 4,
-      "minimumTimeRemaining": 100,
+      "maxMoves": 3,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
-      "maxMoves": 6,
-      "minimumTimeRemaining": 50
+      "maxMoves": 5,
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -199,23 +202,20 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Connect four consecutive gears across the conveyor beam."
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 280,
-      "targetY": 320,
-      "text": "Anchor the first gear to the drive motor."
+      "targetX": 229,
+      "targetY": 307,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_04",
-      "targetX": 640,
-      "targetY": 320,
-      "text": "Link the final gear into the output target."
+      "type": "connectionPath",
+      "text": "Route power past 1 block, 1 pin to drive all 1 output."
     }
   ],
   "metadata": {
@@ -224,9 +224,9 @@
     "challengeEligible": true,
     "tags": [
       "long_chain",
-      "multistage",
-      "drivetrain"
+      "easy",
+      "standard"
     ],
-    "description": "Construct a continuous 6-gear drivetrain transferring power across the workshop."
+    "description": "Easy procedural mechanism (Seed #3900485727). Obstacles: 1 block, 1 pin."
   }
 }

@@ -3,8 +3,9 @@
   "worldId": 1,
   "levelNumber": 3,
   "name": "Passing Power",
-  "difficulty": "very_easy",
+  "difficulty": "easy",
   "concept": "chain",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,78 +24,124 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 220,
-      "y": 300,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 125,
+      "y": 271,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output",
-      "x": 580,
-      "y": 300,
-      "radius": 60,
-      "teeth": 18,
+      "x": 437,
+      "y": 307,
+      "radius": 44,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
+      "snapDistance": 50,
       "material": "brass"
-    },
-    {
-      "id": "gear_01",
-      "type": "standard",
-      "name": "Chain Link Alpha",
-      "x": 350,
-      "y": 590,
-      "initialX": 350,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_02",
-      "type": "standard",
-      "name": "Chain Link Beta",
-      "x": 500,
-      "y": 590,
-      "initialX": 500,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 186,
+      "y": 233,
+      "width": 32,
+      "height": 32,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    },
+    {
+      "id": "obs_02",
+      "x": 251,
+      "y": 325,
+      "width": 54,
+      "height": 45,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -102,43 +149,49 @@
     }
   ],
   "solution": {
-    "minimumMoves": 2,
-    "multipleSolutions": true,
+    "minimumMoves": 3,
+    "multipleSolutions": false,
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 340,
-        "y": 300
+        "x": 202,
+        "y": 313
       },
       {
         "gearId": "gear_02",
-        "x": 460,
-        "y": 300
+        "x": 275,
+        "y": 272
+      },
+      {
+        "gearId": "gear_03",
+        "x": 351,
+        "y": 307
       }
     ],
     "connectionOrder": [
       "power_01",
       "gear_01",
       "gear_02",
+      "gear_03",
       "target_01"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
-      "maxMoves": 2,
-      "minimumTimeRemaining": 100,
+      "maxMoves": 3,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
-      "maxMoves": 4,
-      "minimumTimeRemaining": 50
+      "maxMoves": 5,
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -149,23 +202,20 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Position the first gear next to the drive motor."
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 340,
-      "targetY": 300,
-      "text": "Place gear 1 at x=340, y=300 to engage the drive motor."
+      "targetX": 202,
+      "targetY": 313,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_02",
-      "targetX": 460,
-      "targetY": 300,
-      "text": "Bridge the remaining gap to the output target."
+      "type": "connectionPath",
+      "text": "Route power past 1 pin, 1 block to drive all 1 output."
     }
   ],
   "metadata": {
@@ -174,8 +224,9 @@
     "challengeEligible": true,
     "tags": [
       "chain",
-      "two_gears"
+      "easy",
+      "standard"
     ],
-    "description": "Construct a two-gear chain that relays rotation across a wider span."
+    "description": "Easy procedural mechanism (Seed #4068261917). Obstacles: 1 pin, 1 block."
   }
 }

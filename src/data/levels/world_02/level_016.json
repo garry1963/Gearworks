@@ -14,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 160,
+    "timeLimit": 125,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -24,11 +24,11 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 120,
-      "y": 260,
-      "radius": 48,
-      "teeth": 14,
+      "name": "Primary Motor",
+      "x": 150,
+      "y": 278,
+      "radius": 50,
+      "teeth": 15,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
@@ -42,10 +42,10 @@
       "id": "gear_01",
       "type": "standard",
       "name": "Spine Cog 1",
-      "x": 488,
-      "y": 540,
-      "radius": 44,
-      "teeth": 13,
+      "x": 360,
+      "y": 608,
+      "radius": 36,
+      "teeth": 11,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": true,
@@ -54,17 +54,17 @@
       "locked": false,
       "snapDistance": 50,
       "material": "steel",
-      "initialX": 488,
-      "initialY": 540
+      "initialX": 360,
+      "initialY": 608
     },
     {
       "id": "gear_02",
       "type": "standard",
       "name": "Spine Cog 2",
-      "x": 600,
-      "y": 540,
-      "radius": 44,
-      "teeth": 13,
+      "x": 480,
+      "y": 608,
+      "radius": 36,
+      "teeth": 11,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": true,
@@ -72,17 +72,17 @@
       "target": false,
       "locked": false,
       "snapDistance": 50,
-      "material": "steel",
-      "initialX": 600,
-      "initialY": 540
+      "material": "copper",
+      "initialX": 480,
+      "initialY": 608
     },
     {
       "id": "gear_03",
       "type": "standard",
-      "name": "Spine Cog 3",
-      "x": 712,
-      "y": 540,
-      "radius": 44,
+      "name": "Branch Cog 3",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
       "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
@@ -91,17 +91,17 @@
       "target": false,
       "locked": false,
       "snapDistance": 50,
-      "material": "steel",
-      "initialX": 712,
-      "initialY": 540
+      "material": "brass",
+      "initialX": 600,
+      "initialY": 608
     },
     {
       "id": "gear_04",
       "type": "standard",
       "name": "Branch Cog 4",
-      "x": 600,
-      "y": 645,
-      "radius": 44,
+      "x": 720,
+      "y": 608,
+      "radius": 42,
       "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
@@ -111,17 +111,17 @@
       "locked": false,
       "snapDistance": 50,
       "material": "steel",
-      "initialX": 600,
-      "initialY": 645
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output 1",
-      "x": 457,
-      "y": 114,
-      "radius": 46,
-      "teeth": 14,
+      "x": 494,
+      "y": 141,
+      "radius": 42,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
@@ -135,10 +135,10 @@
       "id": "gear_05",
       "type": "standard",
       "name": "Branch Cog 5",
-      "x": 712,
-      "y": 645,
-      "radius": 44,
-      "teeth": 13,
+      "x": 840,
+      "y": 608,
+      "radius": 36,
+      "teeth": 11,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": true,
@@ -146,18 +146,18 @@
       "target": false,
       "locked": false,
       "snapDistance": 50,
-      "material": "steel",
-      "initialX": 712,
-      "initialY": 645
+      "material": "copper",
+      "initialX": 840,
+      "initialY": 608
     },
     {
       "id": "target_02",
       "type": "fixed",
       "name": "Kinetic Output 2",
-      "x": 343,
-      "y": 426,
-      "radius": 46,
-      "teeth": 14,
+      "x": 406,
+      "y": 386,
+      "radius": 42,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
@@ -168,7 +168,56 @@
       "material": "brass"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 249,
+      "y": 311,
+      "width": 32,
+      "height": 32,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    },
+    {
+      "id": "obs_02",
+      "x": 363,
+      "y": 261,
+      "width": 41,
+      "height": 49,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    },
+    {
+      "id": "obs_03",
+      "x": 187,
+      "y": 193,
+      "width": 107,
+      "height": 25,
+      "type": "barrier",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Hazard Bulkhead"
+    },
+    {
+      "id": "obs_04",
+      "x": 415,
+      "y": 232,
+      "width": 26,
+      "height": 85,
+      "type": "wall",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Girder Wall"
+    }
+  ],
   "targets": [
     {
       "id": "req_target_01",
@@ -191,27 +240,27 @@
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 212,
-        "y": 260
+        "x": 236,
+        "y": 274
       },
       {
         "gearId": "gear_02",
-        "x": 300,
-        "y": 260
+        "x": 307,
+        "y": 283
       },
       {
         "gearId": "gear_03",
-        "x": 388,
-        "y": 260
+        "x": 342,
+        "y": 213
       },
       {
         "gearId": "gear_04",
-        "x": 388,
-        "y": 172
+        "x": 420,
+        "y": 181
       },
       {
         "gearId": "gear_05",
-        "x": 388,
+        "x": 338,
         "y": 348
       }
     ],
@@ -227,21 +276,21 @@
     ]
   },
   "scoring": {
-    "baseScore": 1300,
-    "timeMultiplier": 10,
-    "moveMultiplier": 50,
+    "baseScore": 1650,
+    "timeMultiplier": 12,
+    "moveMultiplier": 65,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
       "maxMoves": 5,
-      "minimumTimeRemaining": 64,
+      "minimumTimeRemaining": 43,
       "maxHints": 0
     },
     "two": {
       "maxMoves": 7,
-      "minimumTimeRemaining": 32
+      "minimumTimeRemaining": 18
     },
     "one": {
       "completionRequired": true
@@ -252,20 +301,20 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Inspect the mechanical requirements for Gear Bridge. Select a transfer gear from the assembly tray."
+      "text": "Start meshing from the titanium drive motor using Spine Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 212,
-      "targetY": 260,
-      "text": "Snap the transfer cog into tangent alignment with the driving gear."
+      "targetX": 236,
+      "targetY": 274,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
       "type": "connectionPath",
-      "text": "Complete the kinetic train to synchronize all 2 output mechanisms."
+      "text": "Route power past 1 pin, 1 block, 1 barrier, 1 wall to drive all 2 outputs."
     }
   ],
   "metadata": {
@@ -277,6 +326,6 @@
       "medium",
       "standard"
     ],
-    "description": "Synchronize kinetic power according to the 'bridge' principle."
+    "description": "Medium procedural mechanism (Seed #1432167379). Obstacles: 1 pin, 1 block, 1 barrier, 1 wall."
   }
 }

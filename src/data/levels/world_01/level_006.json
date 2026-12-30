@@ -5,6 +5,7 @@
   "name": "Three Way Spin",
   "difficulty": "easy",
   "concept": "branching",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,97 +24,124 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 240,
-      "y": 360,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 125,
+      "y": 165,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output",
-      "x": 624,
-      "y": 360,
-      "radius": 60,
-      "teeth": 18,
+      "x": 451,
+      "y": 199,
+      "radius": 44,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
+      "snapDistance": 50,
       "material": "brass"
-    },
-    {
-      "id": "gear_01",
-      "type": "standard",
-      "name": "Ascent Gear",
-      "x": 350,
-      "y": 590,
-      "initialX": 350,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_02",
-      "type": "standard",
-      "name": "Bridge Gear",
-      "x": 500,
-      "y": 590,
-      "initialX": 500,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_03",
-      "type": "standard",
-      "name": "Descent Gear",
-      "x": 650,
-      "y": 590,
-      "initialX": 650,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 266,
+      "y": 223,
+      "width": 40,
+      "height": 47,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    },
+    {
+      "id": "obs_02",
+      "x": 216,
+      "y": 124,
+      "width": 30,
+      "height": 30,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -122,22 +150,22 @@
   ],
   "solution": {
     "minimumMoves": 3,
-    "multipleSolutions": true,
+    "multipleSolutions": false,
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 312,
-        "y": 264
+        "x": 207,
+        "y": 198
       },
       {
         "gearId": "gear_02",
-        "x": 432,
-        "y": 264
+        "x": 286,
+        "y": 171
       },
       {
         "gearId": "gear_03",
-        "x": 504,
-        "y": 360
+        "x": 365,
+        "y": 199
       }
     ],
     "connectionOrder": [
@@ -149,8 +177,8 @@
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
@@ -158,12 +186,12 @@
   "stars": {
     "three": {
       "maxMoves": 3,
-      "minimumTimeRemaining": 100,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
       "maxMoves": 5,
-      "minimumTimeRemaining": 50
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -174,23 +202,20 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Build an elevated arch bridge."
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 312,
-      "targetY": 264,
-      "text": "Position the first gear diagonally up from the motor."
+      "targetX": 207,
+      "targetY": 198,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_02",
-      "targetX": 432,
-      "targetY": 264,
-      "text": "Place the crown bridge gear at x=432, y=264."
+      "type": "connectionPath",
+      "text": "Route power past 1 block, 1 pin to drive all 1 output."
     }
   ],
   "metadata": {
@@ -198,10 +223,10 @@
     "dailyEligible": true,
     "challengeEligible": true,
     "tags": [
-      "bridge",
-      "arch",
-      "geometry"
+      "branching",
+      "easy",
+      "standard"
     ],
-    "description": "Construct an arched overhead gear train to span across the bay."
+    "description": "Easy procedural mechanism (Seed #3984373822). Obstacles: 1 block, 1 pin."
   }
 }

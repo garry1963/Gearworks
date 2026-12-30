@@ -3,8 +3,9 @@
   "worldId": 1,
   "levelNumber": 2,
   "name": "Second Spin",
-  "difficulty": "tutorial",
+  "difficulty": "easy",
   "concept": "gear_spacing",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,45 +24,28 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 260,
-      "y": 280,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 125,
+      "y": 286,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
-    },
-    {
-      "id": "target_01",
-      "type": "fixed",
-      "name": "Kinetic Output",
-      "x": 500,
-      "y": 280,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": false,
-      "powered": false,
-      "target": true,
-      "locked": false,
-      "material": "brass"
     },
     {
       "id": "gear_01",
       "type": "standard",
-      "name": "Steel Pinion",
-      "x": 750,
-      "y": 580,
-      "initialX": 750,
-      "initialY": 580,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": true,
@@ -69,13 +53,95 @@
       "target": false,
       "locked": false,
       "snapDistance": 50,
-      "material": "steel"
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
+    },
+    {
+      "id": "target_01",
+      "type": "fixed",
+      "name": "Kinetic Output",
+      "x": 448,
+      "y": 312,
+      "radius": 44,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": false,
+      "powered": false,
+      "target": true,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 184,
+      "y": 221,
+      "width": 40,
+      "height": 43,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    },
+    {
+      "id": "obs_02",
+      "x": 266,
+      "y": 330,
+      "width": 28,
+      "height": 28,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -83,37 +149,49 @@
     }
   ],
   "solution": {
-    "minimumMoves": 1,
+    "minimumMoves": 3,
     "multipleSolutions": false,
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 380,
-        "y": 280
+        "x": 207,
+        "y": 318
+      },
+      {
+        "gearId": "gear_02",
+        "x": 283,
+        "y": 282
+      },
+      {
+        "gearId": "gear_03",
+        "x": 362,
+        "y": 312
       }
     ],
     "connectionOrder": [
       "power_01",
       "gear_01",
+      "gear_02",
+      "gear_03",
       "target_01"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
-      "maxMoves": 1,
-      "minimumTimeRemaining": 100,
+      "maxMoves": 3,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
-      "maxMoves": 2,
-      "minimumTimeRemaining": 50
+      "maxMoves": 5,
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -124,30 +202,31 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Notice the gear on the far right staging area."
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 380,
-      "targetY": 280,
-      "text": "Drop the gear into the snap zone directly between the two anchors."
+      "targetX": 207,
+      "targetY": 318,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
       "type": "connectionPath",
-      "text": "The auto-snap guides gear teeth into interlocking pitch."
+      "text": "Route power past 1 block, 1 pin to drive all 1 output."
     }
   ],
   "metadata": {
-    "tutorial": true,
+    "tutorial": false,
     "dailyEligible": true,
     "challengeEligible": true,
     "tags": [
-      "spacing",
-      "snapping"
+      "gear_spacing",
+      "easy",
+      "standard"
     ],
-    "description": "Notice how the automatic snap assists alignment when dragged within meshing tolerance."
+    "description": "Easy procedural mechanism (Seed #4051484298). Obstacles: 1 block, 1 pin."
   }
 }

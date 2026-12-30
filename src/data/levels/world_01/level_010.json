@@ -3,8 +3,9 @@
   "worldId": 1,
   "levelNumber": 10,
   "name": "First Machine",
-  "difficulty": "easy",
+  "difficulty": "medium",
   "concept": "mixed_chain",
+  "isWorldBoss": true,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 125,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,83 +24,121 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Primary Dynamo",
-      "x": 220,
-      "y": 420,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 150,
+      "y": 281,
+      "radius": 42,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Spine Cog 1",
+      "x": 360,
+      "y": 608,
+      "radius": 30,
+      "teeth": 9,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 360,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Spine Cog 2",
+      "x": 480,
+      "y": 608,
+      "radius": 46,
+      "teeth": 14,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Branch Cog 3",
+      "x": 600,
+      "y": 608,
+      "radius": 36,
+      "teeth": 11,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_04",
+      "type": "standard",
+      "name": "Branch Cog 4",
+      "x": 720,
+      "y": 608,
+      "radius": 36,
+      "teeth": 11,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
-      "name": "Master Gearbox Receiver",
-      "x": 680,
-      "y": 320,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Kinetic Output 1",
+      "x": 456,
+      "y": 144,
+      "radius": 38,
+      "teeth": 11,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
-      "material": "brass"
-    },
-    {
-      "id": "gear_small_1",
-      "type": "small",
-      "name": "Intake Pinion (Small)",
-      "x": 260,
-      "y": 590,
-      "initialX": 260,
-      "initialY": 590,
-      "radius": 40,
-      "teeth": 12,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 45,
-      "material": "brass"
-    },
-    {
-      "id": "gear_large_1",
-      "type": "large",
-      "name": "Transmission Flywheel (Large)",
-      "x": 420,
-      "y": 590,
-      "initialX": 420,
-      "initialY": 590,
-      "radius": 80,
-      "teeth": 24,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
       "snapDistance": 50,
-      "material": "copper"
+      "material": "brass"
     },
     {
-      "id": "gear_std_1",
+      "id": "gear_05",
       "type": "standard",
-      "name": "Idler Gear (Standard)",
-      "x": 580,
-      "y": 590,
-      "initialX": 580,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Branch Cog 5",
+      "x": 840,
+      "y": 608,
+      "radius": 30,
+      "teeth": 9,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": true,
@@ -107,88 +146,151 @@
       "target": false,
       "locked": false,
       "snapDistance": 50,
-      "material": "steel"
+      "material": "copper",
+      "initialX": 840,
+      "initialY": 608
     },
     {
-      "id": "gear_small_2",
-      "type": "small",
-      "name": "Output Pinion (Small)",
-      "x": 740,
-      "y": 590,
-      "initialX": 740,
-      "initialY": 590,
-      "radius": 40,
-      "teeth": 12,
+      "id": "target_02",
+      "type": "fixed",
+      "name": "Kinetic Output 2",
+      "x": 397,
+      "y": 395,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
-      "movable": true,
+      "movable": false,
       "powered": false,
-      "target": false,
+      "target": true,
       "locked": false,
-      "snapDistance": 45,
+      "snapDistance": 50,
       "material": "brass"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 213,
+      "y": 208,
+      "width": 47,
+      "height": 39,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    },
+    {
+      "id": "obs_02",
+      "x": 164,
+      "y": 328,
+      "width": 96,
+      "height": 26,
+      "type": "barrier",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Hazard Bulkhead"
+    },
+    {
+      "id": "obs_03",
+      "x": 357,
+      "y": 234,
+      "width": 29,
+      "height": 29,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    },
+    {
+      "id": "obs_04",
+      "x": 351,
+      "y": 288,
+      "width": 145,
+      "height": 22,
+      "type": "wall",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Girder Wall"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
+      "required": true,
+      "mustRotate": true,
+      "requiredDirection": "any"
+    },
+    {
+      "id": "req_target_02",
+      "gearId": "target_02",
       "required": true,
       "mustRotate": true,
       "requiredDirection": "any"
     }
   ],
   "solution": {
-    "minimumMoves": 4,
+    "minimumMoves": 5,
     "multipleSolutions": false,
     "placements": [
       {
-        "gearId": "gear_small_1",
-        "x": 220,
-        "y": 320
+        "gearId": "gear_01",
+        "x": 222,
+        "y": 287
       },
       {
-        "gearId": "gear_large_1",
-        "x": 340,
-        "y": 320
+        "gearId": "gear_02",
+        "x": 298,
+        "y": 289
       },
       {
-        "gearId": "gear_std_1",
-        "x": 480,
-        "y": 320
+        "gearId": "gear_03",
+        "x": 327,
+        "y": 212
       },
       {
-        "gearId": "gear_small_2",
-        "x": 580,
-        "y": 320
+        "gearId": "gear_04",
+        "x": 393,
+        "y": 182
+      },
+      {
+        "gearId": "gear_05",
+        "x": 331,
+        "y": 358
       }
     ],
     "connectionOrder": [
       "power_01",
-      "gear_small_1",
-      "gear_large_1",
-      "gear_std_1",
-      "gear_small_2",
-      "target_01"
+      "gear_01",
+      "gear_02",
+      "gear_03",
+      "gear_04",
+      "target_01",
+      "gear_05",
+      "target_02"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
-    "moveMultiplier": 50,
+    "baseScore": 2850,
+    "timeMultiplier": 12,
+    "moveMultiplier": 65,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
-      "maxMoves": 4,
-      "minimumTimeRemaining": 100,
+      "maxMoves": 5,
+      "minimumTimeRemaining": 43,
       "maxHints": 0
     },
     "two": {
-      "maxMoves": 6,
-      "minimumTimeRemaining": 50
+      "maxMoves": 7,
+      "minimumTimeRemaining": 18
     },
     "one": {
       "completionRequired": true
@@ -198,24 +300,21 @@
     {
       "id": 1,
       "type": "highlightGear",
-      "gearId": "gear_small_1",
-      "text": "Mount the small intake pinion above the dynamo at x=220, y=320."
+      "gearId": "gear_01",
+      "text": "Start meshing from the titanium drive motor using Spine Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
-      "gearId": "gear_large_1",
-      "targetX": 340,
-      "targetY": 320,
-      "text": "Mesh the large copper flywheel with the intake pinion."
+      "gearId": "gear_01",
+      "targetX": 222,
+      "targetY": 287,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_small_2",
-      "targetX": 580,
-      "targetY": 320,
-      "text": "Slot the second small pinion between standard gear and receiver."
+      "type": "connectionPath",
+      "text": "Route power past 1 block, 1 barrier, 1 pin, 1 wall to drive all 2 outputs."
     }
   ],
   "metadata": {
@@ -223,12 +322,10 @@
     "dailyEligible": true,
     "challengeEligible": true,
     "tags": [
-      "milestone",
-      "world_1",
-      "machine",
-      "mastery"
+      "mixed_chain",
+      "medium",
+      "world_boss"
     ],
-    "description": "The World 1 Masterpiece: assemble a complete compound multi-size mechanical engine."
-  },
-  "isWorldBoss": true
+    "description": "WORLD BOSS: Conquer this medium mechanism to clear World 1."
+  }
 }

@@ -3,8 +3,9 @@
   "worldId": 1,
   "levelNumber": 5,
   "name": "The Corner",
-  "difficulty": "very_easy",
+  "difficulty": "easy",
   "concept": "corner_connection",
+  "isWorldBoss": false,
   "board": {
     "width": 1200,
     "height": 700,
@@ -13,7 +14,7 @@
   },
   "rules": {
     "timed": true,
-    "timeLimit": 180,
+    "timeLimit": 150,
     "allowUndo": true,
     "allowReset": true,
     "allowHints": true,
@@ -23,78 +24,124 @@
     {
       "id": "power_01",
       "type": "powered",
-      "name": "Drive Motor",
-      "x": 320,
-      "y": 440,
-      "radius": 60,
-      "teeth": 18,
+      "name": "Primary Motor",
+      "x": 150,
+      "y": 198,
+      "radius": 46,
+      "teeth": 14,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": true,
       "target": false,
       "locked": false,
+      "snapDistance": 50,
       "material": "titanium"
+    },
+    {
+      "id": "gear_01",
+      "type": "standard",
+      "name": "Transfer Cog 1",
+      "x": 480,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "steel",
+      "initialX": 480,
+      "initialY": 608
+    },
+    {
+      "id": "gear_02",
+      "type": "standard",
+      "name": "Transfer Cog 2",
+      "x": 600,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "copper",
+      "initialX": 600,
+      "initialY": 608
+    },
+    {
+      "id": "gear_03",
+      "type": "standard",
+      "name": "Transfer Cog 3",
+      "x": 720,
+      "y": 608,
+      "radius": 42,
+      "teeth": 13,
+      "rotation": 0,
+      "rotationSpeed": 1,
+      "movable": true,
+      "powered": false,
+      "target": false,
+      "locked": false,
+      "snapDistance": 50,
+      "material": "brass",
+      "initialX": 720,
+      "initialY": 608
     },
     {
       "id": "target_01",
       "type": "fixed",
       "name": "Kinetic Output",
-      "x": 440,
-      "y": 200,
-      "radius": 60,
-      "teeth": 18,
+      "x": 468,
+      "y": 227,
+      "radius": 44,
+      "teeth": 13,
       "rotation": 0,
       "rotationSpeed": 1,
       "movable": false,
       "powered": false,
       "target": true,
       "locked": false,
+      "snapDistance": 50,
       "material": "brass"
-    },
-    {
-      "id": "gear_01",
-      "type": "standard",
-      "name": "Elbow Gear A",
-      "x": 620,
-      "y": 590,
-      "initialX": 620,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
-    },
-    {
-      "id": "gear_02",
-      "type": "standard",
-      "name": "Elbow Gear B",
-      "x": 760,
-      "y": 590,
-      "initialX": 760,
-      "initialY": 590,
-      "radius": 60,
-      "teeth": 18,
-      "rotation": 0,
-      "rotationSpeed": 1,
-      "movable": true,
-      "powered": false,
-      "target": false,
-      "locked": false,
-      "snapDistance": 50,
-      "material": "steel"
     }
   ],
-  "obstacles": [],
+  "obstacles": [
+    {
+      "id": "obs_01",
+      "x": 287,
+      "y": 242,
+      "width": 27,
+      "height": 27,
+      "type": "pin",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Anchor Pin"
+    },
+    {
+      "id": "obs_02",
+      "x": 377,
+      "y": 132,
+      "width": 45,
+      "height": 42,
+      "type": "block",
+      "collision": true,
+      "visible": true,
+      "destructible": true,
+      "label": "Steel Block"
+    }
+  ],
   "targets": [
     {
-      "id": "t_01",
+      "id": "req_target_01",
       "gearId": "target_01",
       "required": true,
       "mustRotate": true,
@@ -102,43 +149,49 @@
     }
   ],
   "solution": {
-    "minimumMoves": 2,
-    "multipleSolutions": true,
+    "minimumMoves": 3,
+    "multipleSolutions": false,
     "placements": [
       {
         "gearId": "gear_01",
-        "x": 320,
-        "y": 320
+        "x": 233,
+        "y": 228
       },
       {
         "gearId": "gear_02",
-        "x": 440,
-        "y": 320
+        "x": 307,
+        "y": 189
+      },
+      {
+        "gearId": "gear_03",
+        "x": 382,
+        "y": 227
       }
     ],
     "connectionOrder": [
       "power_01",
       "gear_01",
       "gear_02",
+      "gear_03",
       "target_01"
     ]
   },
   "scoring": {
-    "baseScore": 1000,
-    "timeMultiplier": 10,
+    "baseScore": 1200,
+    "timeMultiplier": 12,
     "moveMultiplier": 50,
     "invalidPlacementPenalty": 25,
     "hintPenalty": 100
   },
   "stars": {
     "three": {
-      "maxMoves": 2,
-      "minimumTimeRemaining": 100,
+      "maxMoves": 3,
+      "minimumTimeRemaining": 52,
       "maxHints": 0
     },
     "two": {
-      "maxMoves": 4,
-      "minimumTimeRemaining": 50
+      "maxMoves": 5,
+      "minimumTimeRemaining": 22
     },
     "one": {
       "completionRequired": true
@@ -149,23 +202,20 @@
       "id": 1,
       "type": "highlightGear",
       "gearId": "gear_01",
-      "text": "Gears do not have to sit in a straight line."
+      "text": "Start meshing from the titanium drive motor using Transfer Cog 1."
     },
     {
       "id": 2,
       "type": "ghostPlacement",
       "gearId": "gear_01",
-      "targetX": 320,
-      "targetY": 320,
-      "text": "Mesh vertically above the drive motor."
+      "targetX": 233,
+      "targetY": 228,
+      "text": "Align the first transfer cog tangent to the drive motor to bypass obstacles."
     },
     {
       "id": 3,
-      "type": "ghostPlacement",
-      "gearId": "gear_02",
-      "targetX": 440,
-      "targetY": 320,
-      "text": "Create an L-shaped corner connection to reach the target above."
+      "type": "connectionPath",
+      "text": "Route power past 1 pin, 1 block to drive all 1 output."
     }
   ],
   "metadata": {
@@ -173,10 +223,10 @@
     "dailyEligible": true,
     "challengeEligible": true,
     "tags": [
-      "corner",
-      "90_degrees",
-      "geometry"
+      "corner_connection",
+      "easy",
+      "standard"
     ],
-    "description": "Navigate a 90-degree corner to route mechanical rotation upward."
+    "description": "Easy procedural mechanism (Seed #3967596203). Obstacles: 1 pin, 1 block."
   }
 }
